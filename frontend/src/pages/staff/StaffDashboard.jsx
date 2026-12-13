@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Award, BadgeCheck, CheckCircle2, ChevronRight, ClipboardList, Clock3,
+  Award, BadgeCheck, CheckCircle2, ClipboardList, Clock3,
   ExternalLink, FileBarChart, FilePlus2, Lock, RotateCcw,
   Search, Users, X, XCircle
 } from 'lucide-react'
@@ -39,7 +39,7 @@ export default function StaffDashboard() {
   const [searchStudent, setSearchStudent] = useState('')
   const [selectedDept, setSelectedDept] = useState('All')
   const [selectedYear, setSelectedYear] = useState('All')
-  const [selectedStatus, setSelectedStatus] = useState('Pending')
+  const [selectedStatus, setSelectedStatus] = useState('All')
   const [selectedGroup, setSelectedGroup] = useState('All')
 
   // Verification / Rejection Modals
@@ -272,22 +272,16 @@ export default function StaffDashboard() {
         <section className="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 shadow-sm">
           <div className="border-b border-slate-100 dark:border-slate-700 p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">Submissions</h2>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={resetFilters}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700"
-                >
-                  <RotateCcw size={13} /> Reset
-                </button>
-                <Link
-                  to="/staff/submissions"
-                  className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
-                >
-                  All <ChevronRight size={13} />
-                </Link>
-              </div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
+                All Certificates ({filteredActivities.length})
+              </h2>
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700"
+              >
+                <RotateCcw size={13} /> Reset
+              </button>
             </div>
 
             {/* Wireframe #4 Filter Controls: Search Student | Dept [v] | Year [v] | Status [v] | Group [v] */}
@@ -345,8 +339,8 @@ export default function StaffDashboard() {
                   onChange={(e) => setSelectedStatus(e.target.value)}
                   className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-600"
                 >
-                  <option value="Pending">Status: Pending</option>
                   <option value="All">Status: All</option>
+                  <option value="Pending">Status: Pending</option>
                   <option value="Verified">Status: Verified</option>
                   <option value="Rejected">Status: Rejected</option>
                 </select>

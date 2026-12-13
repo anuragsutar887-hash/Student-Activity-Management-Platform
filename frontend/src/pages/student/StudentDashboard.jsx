@@ -1,8 +1,8 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle, Award, BadgeCheck, ClipboardList, Clock3,
-  Download, FileCheck, PlusCircle, Trophy,
+  Download, FileCheck, PlusCircle, Search, Trophy, X,
 } from 'lucide-react'
 import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import StudentLayout from '../../layouts/StudentLayout.jsx'
@@ -27,7 +27,11 @@ export default function StudentDashboard() {
   ].filter(Boolean)
   const studentName = currentUser?.name ?? 'Student'
   const myActivities = getActivitiesForStudent(studentIds)
-  const peerApprovedActivities = getRecentApprovedActivitiesForStudent()
+  const allApprovedCertificates = getRecentApprovedActivitiesForStudent()
+
+  const [search, setSearch] = useState('')
+  const [category, setCategory] = useState('All')
+  const [level, setLevel] = useState('All')
   const [selectedCertActivity, setSelectedCertActivity] = useState(null)
   const [alertDismissed, setAlertDismissed] = useState(false)
 
@@ -37,6 +41,26 @@ export default function StudentDashboard() {
     pending: myActivities.filter((a) => a.status === 'Pending').length,
     rejected: myActivities.filter((a) => a.status === 'Rejected').length,
   }
+
+  const categories = useMemo(
+    () => ['All', ...new Set(allApprovedCertificates.map((a) => a.category).filter(Boolean))],
+    [allApprovedCertificates]
+  )
+  const levels = ['All', 'International', 'National', 'State', 'University', 'College']
+
+  const filteredCertificates = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return allApprovedCertificates.filter((a) => {
+      const matchesSearch =
+        !q ||
+        `${a.name} ${a.student_name} ${a.organizer} ${a.achievement} ${a.prn}`
+          .toLowerCase()
+          .includes(q)
+      const matchesCat = category === 'All' || a.category === category
+      const matchesLvl = level === 'All' || a.level === level
+      return matchesSearch && matchesCat && matchesLvl
+    })
+  }, [allApprovedCertificates, search, category, level])
 
   return (
     <StudentLayout title="Student Dashboard">
@@ -127,44 +151,82 @@ export default function StudentDashboard() {
           </div>
         </section>
 
-        {/* Approved Certificates */}
-        <section className="rounded-2xl border border-slate-200 dark:border-[#202538] bg-white dark:bg-[#111420] p-4 sm:p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-[#1f2538]">
-            <h2 className="text-base font-bold text-slate-900 dark:text-white">Approved Certificates</h2>
-            <Link to="/student/all-activities" className="text-xs font-bold text-[#d99a28] dark:text-[#f5b544] hover:underline">
-              View All &rarr;
-            </Link>
+        {/* All Approved Certificates Directly on Dashboard */}
+        <section className="rounded-2xl border border-slate-200 dark:border-[#202538] bg-white dark:bg-[#111420] p-4 sm:p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
+              Certificates ({filteredCertificates.length})
+            </h2>
+            {(search || category !== 'All' || level !== 'All') && (
+              <button
+                type="button"
+                onClick={() => { setSearch(''); setCategory('All'); setLevel('All') }}
+                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-500 dark:text-slate-300"
+              >
+                <X size={12} /> Reset
+              </button>
+            )}
           </div>
 
-          <div className="mt-4 space-y-3">
-            {peerApprovedActivities.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 dark:border-[#232940] p-8 text-center text-xs text-slate-400">
-                No approved certificates.
-              </div>
-            ) : (
-              peerApprovedActivities.slice(0, 6).map((activity, idx) => (
+          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="relative sm:col-span-2">
+              <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" />
+              <input
+                type="search"
+                placeholder="Search certificates..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#141828] pl-9 pr-3 text-sm text-slate-800 dark:text-slate-200 outline-none focus:border-amber-400"
+              />
+            </div>
+            <select
+              value={category}
+              onChange={(e) => setCategory(e.target.value)}
+              className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#141828] px-3 text-xs font-semibold text-slate-700 dark:text-slate-300 outline-none"
+            >
+              {categories.map((c) => <option key={c} value={c}>{c === 'All' ? 'All Categories' : c}</option>)}
+            </select>
+            <select
+              value={level}
+              onChange={(e) => setLevel(e.target.value)}
+              className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#141828] px-3 text-xs font-semibold text-slate-700 dark:text-slate-300 outline-none"
+            >
+              {levels.map((l) => <option key={l} value={l}>{l === 'All' ? 'All Levels' : l}</option>)}
+            </select>
+          </div>
+
+          {filteredCertificates.length === 0 ? (
+            <div className="rounded-xl border border-dashed border-slate-200 dark:border-[#232940] p-8 text-center text-xs text-slate-400">
+              No approved certificates.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+              {filteredCertificates.map((activity, idx) => (
                 <div
                   key={activity.id}
-                  className="rounded-xl border border-slate-100 dark:border-[#1c2236] bg-slate-50/60 dark:bg-[#141828] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="rounded-xl border border-slate-100 dark:border-[#1c2236] bg-slate-50/60 dark:bg-[#141828] p-4 flex flex-col justify-between gap-3"
                 >
                   <div className="flex items-start gap-3 min-w-0">
                     <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-400/10 text-[#f5b544]">
                       {idx === 0 ? <Trophy size={16} /> : idx === 1 ? <Award size={16} /> : <FileCheck size={16} />}
                     </span>
-                    <div className="min-w-0">
-                      <h3 className="text-xs sm:text-sm font-bold text-slate-900 dark:text-white truncate">{activity.name}</h3>
-                      <p className="mt-0.5 text-[11px] text-slate-500 dark:text-slate-400 truncate">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="text-sm font-bold text-slate-900 dark:text-white truncate">{activity.name}</h3>
+                      <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400 truncate">
                         {activity.student_name} &bull; {activity.category} &bull; {activity.level} &bull; {formatDate(activity.date)}
                       </p>
+                      {activity.achievement && (
+                        <p className="mt-1 text-xs font-medium text-amber-700 dark:text-[#f5b544] truncate">{activity.achievement}</p>
+                      )}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 dark:border-[#1f2538] pt-2.5">
                     {activity.certificate && (
                       <button
                         type="button"
                         onClick={() => setSelectedCertActivity(activity)}
-                        className="rounded-lg bg-slate-200/70 dark:bg-white/10 hover:bg-amber-400 hover:text-black px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 transition"
+                        className="rounded-lg bg-amber-400/15 hover:bg-amber-400 hover:text-black px-3 py-1.5 text-xs font-bold text-[#d99a28] dark:text-[#f5b544] transition"
                       >
                         Certificate
                       </button>
@@ -177,9 +239,9 @@ export default function StudentDashboard() {
                     </Link>
                   </div>
                 </div>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </section>
 
         <CertificateModal

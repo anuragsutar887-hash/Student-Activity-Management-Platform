@@ -46,7 +46,7 @@ export default function VerifyActivity() {
     ? window.location.pathname.startsWith('/admin/verification')
       ? '/admin/verification'
       : '/admin/activities'
-    : '/staff/submissions'
+    : '/staff/dashboard'
 
   const reviewerEmail = String(currentUser?.email || '').toLowerCase()
   const submitterEmail = String(activity?.submitted_by_email || activity?.student_email || activity?.email || '').toLowerCase()

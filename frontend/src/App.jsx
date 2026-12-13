@@ -4,16 +4,15 @@ import { ThemeProvider } from './context/ThemeContext.jsx'
 import { useAuth } from './context/authContextValue.js'
 import Landing from './pages/Landing.jsx'
 import Login from './pages/auth/Login.jsx'
+import ResetPassword from './pages/auth/ResetPassword.jsx'
 import NotFound from './pages/NotFound.jsx'
 import ErrorBoundary from './components/ui/ErrorBoundary.jsx'
 import StudentDashboard from './pages/student/StudentDashboard.jsx'
 import AddActivity from './pages/student/AddActivity.jsx'
 import MyActivities from './pages/student/MyActivities.jsx'
-import AllActivities from './pages/student/AllActivities.jsx'
 import ActivityDetails from './pages/student/ActivityDetails.jsx'
 import StudentProfile from './pages/student/StudentProfile.jsx'
 import StaffDashboard from './pages/staff/StaffDashboard.jsx'
-import StudentSubmissions from './pages/staff/StudentSubmissions.jsx'
 import VerifyActivity from './pages/staff/VerifyActivity.jsx'
 import StaffProfile from './pages/staff/StaffProfile.jsx'
 import StaffActivityList from './pages/staff/StaffActivityList.jsx'
@@ -58,13 +57,14 @@ function AppRoutes() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* Student Module Routes */}
       <Route path="/student/dashboard" element={<RoleRoute role="student"><StudentDashboard /></RoleRoute>} />
       <Route path="/student/activity/add" element={<RoleRoute role="student"><AddActivity /></RoleRoute>} />
       <Route path="/student/add-activity" element={<RoleRoute role="student"><AddActivity /></RoleRoute>} />
       <Route path="/student/activities" element={<RoleRoute role="student"><MyActivities /></RoleRoute>} />
-      <Route path="/student/all-activities" element={<RoleRoute role="student"><AllActivities /></RoleRoute>} />
+      <Route path="/student/all-activities" element={<RoleRoute role="student"><Navigate to="/student/dashboard" replace /></RoleRoute>} />
       <Route path="/student/activity/:id" element={<RoleRoute role="student"><ActivityDetails /></RoleRoute>} />
       <Route path="/student/profile" element={<RoleRoute role="student"><StudentProfile /></RoleRoute>} />
 
@@ -72,7 +72,7 @@ function AppRoutes() {
       <Route path="/staff/dashboard" element={<RoleRoute role="staff"><StaffDashboard /></RoleRoute>} />
       <Route path="/staff/activity/add" element={<RoleRoute role="staff"><StaffAddCertificate /></RoleRoute>} />
       <Route path="/staff/add-certificate" element={<RoleRoute role="staff"><StaffAddCertificate /></RoleRoute>} />
-      <Route path="/staff/submissions" element={<RoleRoute role="staff"><StudentSubmissions /></RoleRoute>} />
+      <Route path="/staff/submissions" element={<RoleRoute role="staff"><Navigate to="/staff/dashboard" replace /></RoleRoute>} />
       <Route path="/staff/pending" element={<RoleRoute role="staff"><StaffActivityList status="Pending" /></RoleRoute>} />
       <Route path="/staff/verified" element={<RoleRoute role="staff"><StaffActivityList status="Verified" /></RoleRoute>} />
       <Route path="/staff/rejected" element={<RoleRoute role="staff"><StaffActivityList status="Rejected" /></RoleRoute>} />

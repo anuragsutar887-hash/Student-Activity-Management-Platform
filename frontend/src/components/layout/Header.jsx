@@ -34,14 +34,11 @@ const NAV_ITEMS_BY_ROLE = {
     { label: 'Dashboard', to: '/student/dashboard', icon: LayoutDashboard },
     { label: 'Add Achievement', to: '/student/activity/add', icon: PlusCircle },
     { label: 'My Activities', to: '/student/activities', icon: ClipboardList },
-    { label: 'All Activities', to: '/student/all-activities', icon: FileCheck2 },
   ],
   staff: [
     { label: 'Dashboard', to: '/staff/dashboard', icon: LayoutDashboard },
-    { label: 'Submissions', to: '/staff/submissions', icon: ClipboardList },
     { label: 'Add Certificate', to: '/staff/activity/add', icon: PlusCircle },
     { label: 'My Batch', to: '/staff/groups', icon: Users },
-    { label: 'Documents', to: '/staff/documents', icon: FileText },
     { label: 'Reports', to: '/staff/reports', icon: BarChart3 },
   ],
   admin: [

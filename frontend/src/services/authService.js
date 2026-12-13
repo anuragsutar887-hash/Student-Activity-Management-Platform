@@ -1,10 +1,9 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
-import { getStudents, registerStudentPrn } from './studentService.js'
-import { getStaffByEmail } from './academicService.js'
+import { getStudentById, getStudents, registerStudentPrn, updateStudent } from './studentService.js'
+import { addAuditLog, getStaffByEmail, updateExtraStaff } from './academicService.js'
 
-// ==============================================================================
-// TRIAL AUTHORIZED ACCOUNTS (1 Student, 1 Staff, 1 Admin)
-// ==============================================================================
+const RESET_TOKENS_KEY = 'itvertex-reset-tokens-v1'
+
 export const AUTHORIZED_STAFF = {
   id: 201,
   name: 'Dr. P. K. Deshmukh',
@@ -24,10 +23,146 @@ export const AUTHORIZED_ADMIN = {
   department: 'Information Technology',
   designation: 'Head Administrator',
   role: 'admin',
+  is_trial: true,
+  is_real: false,
+  must_change_password: false,
+}
+
+function readTokens() {
+  try {
+    const raw = localStorage.getItem(RESET_TOKENS_KEY)
+    const parsed = raw ? JSON.parse(raw) : []
+    return Array.isArray(parsed) ? parsed : []
+  } catch {
+    return []
+  }
+}
+
+function saveTokens(list) {
+  try {
+    localStorage.setItem(RESET_TOKENS_KEY, JSON.stringify(list))
+  } catch {
+    // ignore
+  }
+}
+
+function generateToken() {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID().replaceAll('-', '')
+  }
+  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`
 }
 
 /**
- * Async login flow (Supabase Auth fallback or portal session)
+ * Generates a one-time password change link for a real account on first login.
+ */
+export function createFirstTimeResetLink({ role, identifier, personalEmail }) {
+  const cleanEmail = String(personalEmail || '').trim().toLowerCase()
+  if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    throw new Error('Enter a valid personal email address.')
+  }
+
+  const normalizedRole = String(role || 'student').toLowerCase()
+  if (normalizedRole === 'student') {
+    const student = getStudentById(identifier)
+    if (!student) throw new Error('Student account not found.')
+    updateStudent(student.prn, {
+      personal_email: cleanEmail,
+      email: student.email || cleanEmail,
+    })
+  } else if (normalizedRole === 'staff') {
+    const staff = getStaffByEmail(identifier)
+    if (!staff) throw new Error('Staff account not found.')
+    updateExtraStaff(staff.id, { personal_email: cleanEmail }, cleanEmail)
+  } else {
+    throw new Error('Unsupported role for password reset.')
+  }
+
+  const token = generateToken()
+  const existing = readTokens().filter((t) => !(t.role === normalizedRole && String(t.identifier).toLowerCase() === String(identifier).toLowerCase() && !t.used))
+  const record = {
+    token,
+    role: normalizedRole,
+    identifier: String(identifier),
+    personalEmail: cleanEmail,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 30 * 60 * 1000,
+    used: false,
+  }
+  saveTokens([record, ...existing].slice(0, 50))
+
+  addAuditLog({
+    actor: String(identifier),
+    actorRole: normalizedRole,
+    action: 'password_reset_link_created',
+    targetType: normalizedRole,
+    targetId: String(identifier),
+    targetLabel: `Password change link shared to ${cleanEmail}`,
+  })
+
+  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://itvertex.vercel.app'
+  return {
+    token,
+    personalEmail: cleanEmail,
+    resetUrl: `${origin}/reset-password?token=${token}`,
+  }
+}
+
+export function validateResetToken(token) {
+  const cleanToken = String(token || '').trim()
+  if (!cleanToken) throw new Error('Invalid or missing reset token.')
+  const record = readTokens().find((t) => t.token === cleanToken)
+  if (!record) throw new Error('Invalid password reset link.')
+  if (record.used) throw new Error('This password reset link has already been used.')
+  if (Date.now() > record.expiresAt) throw new Error('This password reset link has expired.')
+  return record
+}
+
+export function completeFirstTimePasswordReset({ token, newPassword }) {
+  const record = validateResetToken(token)
+  const cleanPass = String(newPassword || '')
+  if (cleanPass.length < 6) {
+    throw new Error('Password must be at least 6 characters.')
+  }
+
+  if (record.role === 'student') {
+    const student = getStudentById(record.identifier)
+    if (!student) throw new Error('Student account not found.')
+    updateStudent(student.prn, {
+      password: cleanPass,
+      must_change_password: false,
+      first_login_completed: true,
+      personal_email: record.personalEmail,
+      email: student.email || record.personalEmail,
+    })
+  } else if (record.role === 'staff') {
+    const staff = getStaffByEmail(record.identifier)
+    if (!staff) throw new Error('Staff account not found.')
+    updateExtraStaff(staff.id, {
+      password: cleanPass,
+      must_change_password: false,
+      first_login_completed: true,
+      personal_email: record.personalEmail,
+    }, record.personalEmail)
+  }
+
+  const nextTokens = readTokens().map((t) => (t.token === record.token ? { ...t, used: true } : t))
+  saveTokens(nextTokens)
+
+  addAuditLog({
+    actor: record.personalEmail,
+    actorRole: record.role,
+    action: 'first_time_password_changed',
+    targetType: record.role,
+    targetId: record.identifier,
+    targetLabel: `${record.identifier} activated account & updated password`,
+  })
+
+  return record
+}
+
+/**
+ * Async login flow
  */
 export async function loginUser({ role, email, password, student, prn }) {
   const normalizedRole = (role || 'student').toLowerCase()
@@ -65,10 +200,7 @@ export async function loginUser({ role, email, password, student, prn }) {
 }
 
 /**
- * Synchronous portal authentication with strict verification:
- * - Student: Compulsory PRN + Password + Ban/Inactive enforcement
- * - Staff: Authenticates seeded trial staff or any active staff created by Admin
- * - Admin: Single authorized admin account
+ * Synchronous portal authentication with strict verification + first-time reset check for real accounts.
  */
 export function mockLogin(credentials) {
   const normalizedRole = (credentials.role || 'student').toLowerCase()
@@ -131,6 +263,19 @@ export function mockLogin(credentials) {
       throw new Error('Incorrect password. Please enter your valid student password.')
     }
 
+    // Real account first-time login gate
+    if (!student.is_trial && student.is_real && student.must_change_password) {
+      const err = new Error('First-time login requires personal email verification to change your password.')
+      err.code = 'FIRST_LOGIN_RESET_REQUIRED'
+      err.account = {
+        role: 'student',
+        identifier: effectivePrn,
+        name: student.name,
+        personalEmail: student.personal_email || '',
+      }
+      throw err
+    }
+
     return {
       ...student,
       id: effectivePrn,
@@ -140,7 +285,7 @@ export function mockLogin(credentials) {
       role: 'student',
       department: student.department || 'Information Technology',
       year: student.year || '2nd Year',
-      email: student.email || `${effectivePrn.toLowerCase()}@itvertex.edu`,
+      email: student.personal_email || student.email || `${effectivePrn.toLowerCase()}@itvertex.edu`,
     }
   }
 
@@ -149,24 +294,26 @@ export function mockLogin(credentials) {
     const enteredEmail = String(credentials.email || '').trim().toLowerCase()
     const enteredPassword = String(credentials.password || '')
 
-    if (!enteredEmail) {
-      throw new Error('Please enter faculty email address.')
-    }
-    if (!enteredPassword) {
-      throw new Error('Please enter faculty password.')
-    }
+    if (!enteredEmail) throw new Error('Please enter faculty email address.')
+    if (!enteredPassword) throw new Error('Please enter faculty password.')
 
     const staffAccount = getStaffByEmail(enteredEmail)
-    if (!staffAccount) {
-      throw new Error('Invalid staff credentials. Access is restricted to authorized staff only.')
-    }
-    if (staffAccount.status === 'Inactive') {
-      throw new Error('This staff account has been deactivated by the administrator.')
-    }
+    if (!staffAccount) throw new Error('Invalid staff credentials. Access is restricted to authorized staff only.')
+    if (staffAccount.status === 'Inactive') throw new Error('This staff account has been deactivated by the administrator.')
 
     const expectedPassword = staffAccount.password || AUTHORIZED_STAFF.password
-    if (enteredPassword !== expectedPassword) {
-      throw new Error('Invalid staff password. Please try again.')
+    if (enteredPassword !== expectedPassword) throw new Error('Invalid staff password. Please try again.')
+
+    if (!staffAccount.is_trial && staffAccount.is_real && staffAccount.must_change_password) {
+      const err = new Error('First-time login requires personal email verification to change your password.')
+      err.code = 'FIRST_LOGIN_RESET_REQUIRED'
+      err.account = {
+        role: 'staff',
+        identifier: staffAccount.email,
+        name: staffAccount.name,
+        personalEmail: staffAccount.personal_email || '',
+      }
+      throw err
     }
 
     return {
@@ -181,12 +328,8 @@ export function mockLogin(credentials) {
     const enteredEmail = String(credentials.email || '').trim().toLowerCase()
     const enteredPassword = String(credentials.password || '')
 
-    if (!enteredEmail) {
-      throw new Error('Please enter administrator email address.')
-    }
-    if (!enteredPassword) {
-      throw new Error('Please enter administrator password.')
-    }
+    if (!enteredEmail) throw new Error('Please enter administrator email address.')
+    if (!enteredPassword) throw new Error('Please enter administrator password.')
 
     const isEmailValid = AUTHORIZED_ADMIN.allowedEmails.some((e) => e.toLowerCase() === enteredEmail)
     const isPasswordValid = enteredPassword === AUTHORIZED_ADMIN.password

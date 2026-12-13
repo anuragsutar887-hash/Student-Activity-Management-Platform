@@ -10,7 +10,7 @@ function safeSupabaseQuery(query) {
     .catch((err) => console.warn('Supabase query exception:', err))
 }
 
-const STUDENTS_KEY = 'itvertex-students-v2'
+const STUDENTS_KEY = 'itvertex-students-v3'
 const DEPTS_KEY = 'itvertex-depts-v2'
 const CATS_KEY = 'itvertex-cats-v2'
 
@@ -28,6 +28,7 @@ try {
     'itpulse-students-store-v10',
     'itpulse-staff-store-v6',
     'itvertex-students-v1',
+    'itvertex-students-v2',
     'itvertex-depts-v1',
     'itvertex-cats-v1',
   ].forEach((k) => localStorage.removeItem(k))
@@ -35,7 +36,7 @@ try {
   // localStorage might be unavailable
 }
 
-// ─── Trial Seed: 4 Student Accounts ───
+// ─── Seed: 4 Trial Students + 1 Real Student (IT25OB1016) ───
 const SEED_STUDENTS = [
   {
     id: '112103060',
@@ -49,6 +50,9 @@ const SEED_STUDENTS = [
     year: '2nd Year',
     status: 'Active',
     ban_reason: '',
+    is_trial: true,
+    is_real: false,
+    must_change_password: false,
   },
   {
     id: '112103061',
@@ -62,6 +66,9 @@ const SEED_STUDENTS = [
     year: '2nd Year',
     status: 'Active',
     ban_reason: '',
+    is_trial: true,
+    is_real: false,
+    must_change_password: false,
   },
   {
     id: '112103062',
@@ -75,6 +82,9 @@ const SEED_STUDENTS = [
     year: '2nd Year',
     status: 'Active',
     ban_reason: '',
+    is_trial: true,
+    is_real: false,
+    must_change_password: false,
   },
   {
     id: '112103063',
@@ -88,6 +98,26 @@ const SEED_STUDENTS = [
     year: '3rd Year',
     status: 'Active',
     ban_reason: '',
+    is_trial: true,
+    is_real: false,
+    must_change_password: false,
+  },
+  {
+    id: 'IT25OB1016',
+    roll_no: 'IT25OB1016',
+    prn: 'IT25OB1016',
+    default_prn: 'IT25OB1016',
+    name: 'Student IT25OB1016',
+    email: '',
+    personal_email: '',
+    password: 'Stu@1016',
+    department: 'Information Technology',
+    year: '2nd Year',
+    status: 'Active',
+    ban_reason: '',
+    is_trial: false,
+    is_real: true,
+    must_change_password: true,
   },
 ]
 
@@ -239,17 +269,28 @@ export function saveStudent(student) {
   )
   const exists = existingIndex !== -1
 
+  const existing = exists ? students[existingIndex] : null
+  const isTrial = student.is_trial !== undefined ? Boolean(student.is_trial) : Boolean(existing?.is_trial)
+  const isReal = student.is_real !== undefined ? Boolean(student.is_real) : (existing ? Boolean(existing.is_real) : !isTrial)
+  const mustChangePassword =
+    student.must_change_password !== undefined
+      ? Boolean(student.must_change_password)
+      : (existing ? Boolean(existing.must_change_password) : isReal)
+
   const studentRecord = {
     ...student,
     id: prn,
     roll_no: rollNo,
     prn,
     default_prn: student.default_prn || prn,
-    password: student.password || 'Student@2026',
+    password: student.password || existing?.password || 'Student@2026',
     status: student.status || 'Active',
     ban_reason: student.status === 'Banned' ? (student.ban_reason || '') : '',
     department: student.department || 'Information Technology',
     year: student.year || '2nd Year',
+    is_trial: isTrial,
+    is_real: isReal,
+    must_change_password: mustChangePassword,
   }
 
   if (exists) {
@@ -313,7 +354,7 @@ export function deactivateStudent(id) {
 // Re-export staff helpers from academicService / storage for compatibility
 export function getStaff() {
   try {
-    const raw = localStorage.getItem('itvertex-staff-accounts-v2')
+    const raw = localStorage.getItem('itvertex-staff-accounts-v3')
     const parsed = raw ? JSON.parse(raw) : null
     if (Array.isArray(parsed) && parsed.length > 0) return parsed
   } catch {
@@ -328,6 +369,9 @@ export function getStaff() {
       designation: 'Batch Coordinator',
       role: 'staff',
       status: 'Active',
+      is_trial: true,
+      is_real: false,
+      must_change_password: false,
     },
     {
       id: 202,
@@ -337,6 +381,9 @@ export function getStaff() {
       designation: 'Batch Coordinator',
       role: 'staff',
       status: 'Active',
+      is_trial: true,
+      is_real: false,
+      must_change_password: false,
     },
   ]
 }
@@ -356,7 +403,7 @@ export function saveStaff(person) {
   const next = exists
     ? list.map((item) => (String(item.id) === String(person.id) ? { ...item, ...record } : item))
     : [...list, record]
-  saveToStorage('itvertex-staff-accounts-v2', next)
+  saveToStorage('itvertex-staff-accounts-v3', next)
   return record
 }
 

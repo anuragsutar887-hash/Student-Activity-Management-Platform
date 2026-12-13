@@ -5,10 +5,10 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
 
 const CLASSES_KEY = 'itvertex-academic-classes-v2'
-const ASSIGNMENTS_KEY = 'itvertex-staff-assignments-v2'
-const MEMBERSHIPS_KEY = 'itvertex-class-memberships-v2'
+const ASSIGNMENTS_KEY = 'itvertex-staff-assignments-v3'
+const MEMBERSHIPS_KEY = 'itvertex-class-memberships-v3'
 const AUDIT_KEY = 'itvertex-audit-logs-v2'
-const STAFF_ACCOUNTS_KEY = 'itvertex-staff-accounts-v2'
+const STAFF_ACCOUNTS_KEY = 'itvertex-staff-accounts-v3'
 
 // Purge legacy keys
 try {
@@ -20,9 +20,12 @@ try {
     'itpulse-extra-staff-v1',
     'itvertex-academic-classes-v1',
     'itvertex-staff-assignments-v1',
+    'itvertex-staff-assignments-v2',
     'itvertex-class-memberships-v1',
+    'itvertex-class-memberships-v2',
     'itvertex-audit-logs-v1',
     'itvertex-staff-accounts-v1',
+    'itvertex-staff-accounts-v2',
   ].forEach((k) => localStorage.removeItem(k))
 } catch {
   // ignore
@@ -65,6 +68,9 @@ const SEED_STAFF = [
     designation: 'Batch Coordinator',
     role: 'staff',
     status: 'Active',
+    is_trial: true,
+    is_real: false,
+    must_change_password: false,
     created_at: new Date().toISOString(),
   },
   {
@@ -76,6 +82,9 @@ const SEED_STAFF = [
     designation: 'Batch Coordinator',
     role: 'staff',
     status: 'Active',
+    is_trial: true,
+    is_real: false,
+    must_change_password: false,
     created_at: new Date().toISOString(),
   },
 ]
@@ -159,6 +168,19 @@ const SEED_MEMBERSHIPS = [
     removed_at: null,
     removed_by: null,
     notes: '',
+  },
+  {
+    id: 5,
+    student_prn: 'IT25OB1016',
+    student_name: 'Student IT25OB1016',
+    student_email: '',
+    class_id: 2,
+    status: 'Active',
+    enrolled_by: 'admin@itvertex.edu',
+    enrolled_at: new Date().toISOString(),
+    removed_at: null,
+    removed_by: null,
+    notes: 'Real student account',
   },
 ]
 
@@ -387,6 +409,9 @@ export function addExtraStaff({ name, email, password = 'Staff@2026', department
     designation,
     role: 'staff',
     status: 'Active',
+    is_trial: false,
+    is_real: true,
+    must_change_password: true,
     created_at: new Date().toISOString(),
   }
   staffStore = [...staffStore, entry]

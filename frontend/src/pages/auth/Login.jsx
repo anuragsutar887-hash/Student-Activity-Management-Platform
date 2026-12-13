@@ -1,14 +1,15 @@
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import {
-  Building2, Eye, EyeOff, GraduationCap, Hash, Lock, LoaderCircle,
-  Mail, Moon, Search, ShieldCheck, Sun,
+  ArrowLeft, Building2, Check, Copy, ExternalLink, Eye, EyeOff, GraduationCap,
+  Hash, Lock, LoaderCircle, Mail, Moon, Search, ShieldCheck, Sun,
 } from 'lucide-react'
 import ITPulseLogo from '../../components/layout/ITPulseLogo.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { getStudents, searchStudents } from '../../services/studentService.js'
 import { getAllStaffList } from '../../services/academicService.js'
+import { createFirstTimeResetLink } from '../../services/authService.js'
 import './Login.css'
 
 const roles = [
@@ -42,8 +43,16 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState({})
 
+  // First-time real account personal email & reset link flow
+  const [firstLoginAccount, setFirstLoginAccount] = useState(null)
+  const [personalEmail, setPersonalEmail] = useState('')
+  const [resetResult, setResetResult] = useState(null)
+  const [resetError, setResetError] = useState('')
+  const [copied, setCopied] = useState(false)
+
   const allStudents = useMemo(() => getStudents(), [])
-  const allStaff = useMemo(() => getAllStaffList().filter((s) => s.status === 'Active'), [])
+  const trialStudents = useMemo(() => allStudents.filter((s) => s.is_trial), [allStudents])
+  const trialStaff = useMemo(() => getAllStaffList().filter((s) => s.status === 'Active' && s.is_trial), [])
 
   const recommendations = useMemo(() => {
     const query = searchQuery.trim()
@@ -74,7 +83,7 @@ export default function Login() {
     const effectivePrn = person.prn || person.default_prn || person.roll_no
     setPrn(effectivePrn)
     setEmail(person.email || '')
-    setPassword(person.password || 'Student@2026')
+    setPassword(person.is_trial ? (person.password || '') : '')
     setErrors({})
   }
 
@@ -91,7 +100,9 @@ export default function Login() {
       )
       if (match) {
         setSelectedStudent(match)
-        if (!password) setPassword(match.password || 'Student@2026')
+        if (match.is_trial && !password) setPassword(match.password || '')
+      } else {
+        setSelectedStudent(null)
       }
     }
   }
@@ -136,6 +147,13 @@ export default function Login() {
         navigate(destination, { replace: true })
       } catch (err) {
         setLoading(false)
+        if (err?.code === 'FIRST_LOGIN_RESET_REQUIRED' && err.account) {
+          setFirstLoginAccount(err.account)
+          setPersonalEmail(err.account.personalEmail || '')
+          setResetResult(null)
+          setResetError('')
+          return
+        }
         const msg = err?.message || 'Sign in failed.'
         if (/prn/i.test(msg)) setErrors({ prn: msg })
         else if (/password/i.test(msg)) setErrors({ password: msg })
@@ -179,6 +197,29 @@ export default function Login() {
     executeLogin(effectiveStudent)
   }
 
+  function handleSendResetLink(e) {
+    e.preventDefault()
+    setResetError('')
+    try {
+      const result = createFirstTimeResetLink({
+        role: firstLoginAccount.role,
+        identifier: firstLoginAccount.identifier,
+        personalEmail,
+      })
+      setResetResult(result)
+    } catch (err) {
+      setResetError(err.message || 'Could not generate link.')
+    }
+  }
+
+  function handleCopyLink() {
+    if (!resetResult?.resetUrl) return
+    navigator.clipboard?.writeText(resetResult.resetUrl).then(() => {
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2500)
+    }).catch(() => {})
+  }
+
   return (
     <main className="login-scene flex min-h-screen flex-col justify-between px-4 py-5 sm:px-6 sm:py-8">
       {/* Top Bar */}
@@ -212,202 +253,294 @@ export default function Login() {
 
       {/* Centered Responsive Card */}
       <div className="mx-auto my-6 w-full max-w-xl rounded-3xl border border-slate-200/90 dark:border-[#202538] bg-white dark:bg-[#111420] p-5 shadow-2xl shadow-slate-900/10 sm:p-8">
-        <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-          Sign In
-        </h1>
+        {firstLoginAccount ? (
+          <div className="space-y-5">
+            <button
+              type="button"
+              onClick={() => {
+                setFirstLoginAccount(null)
+                setResetResult(null)
+                setResetError('')
+              }}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-amber-500"
+            >
+              <ArrowLeft size={14} /> Back
+            </button>
 
-        {/* Role Selector */}
-        <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
-          {roles.map(({ id, label, Icon }) => {
-            const isSelected = role === id
-            return (
-              <button
-                key={id}
-                type="button"
-                onClick={() => changeRole(id)}
-                className={`relative flex flex-col items-center justify-center rounded-2xl border p-3 text-center transition-all ${
-                  isSelected
-                    ? 'border-[#f5b544] bg-amber-50/70 dark:bg-amber-400/10 text-slate-900 dark:text-white shadow-xs ring-1 ring-amber-400/40'
-                    : 'border-slate-200 dark:border-[#202538] bg-white dark:bg-[#141828] text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-                }`}
-              >
-                <span className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
-                  isSelected ? 'bg-[#f5b544] text-[#090b10]' : 'bg-slate-100 dark:bg-[#1e2338] text-slate-500 dark:text-slate-300'
-                }`}>
-                  <Icon size={17} />
-                </span>
-                <span className="mt-2 text-xs font-bold text-slate-900 dark:text-slate-100">{label}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {errors.form && (
-          <div role="alert" className="mt-4 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
-            {errors.form}
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-          {role === 'student' ? (
             <div>
-              <div className="flex items-center justify-between gap-2 mb-1">
-                <label htmlFor="login-prn" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                  PRN <span className="text-rose-500">*</span>
-                </label>
-                <button
-                  type="button"
-                  onClick={() => setStudentPickerOpen((prev) => !prev)}
-                  className="text-xs font-semibold text-[#d99a28] dark:text-[#f5b544] hover:underline"
-                >
-                  {studentPickerOpen ? 'Hide List' : `Select Student (${allStudents.length})`}
-                </button>
-              </div>
+              <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                First-Time Password Change
+              </h1>
+              <p className="mt-1 text-xs font-mono text-amber-600 dark:text-[#f5b544]">
+                Account: {firstLoginAccount.identifier}
+              </p>
+            </div>
 
-              <div className="relative">
-                <Hash size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="login-prn"
-                  type="text"
-                  placeholder="112103060"
-                  value={prn}
-                  onChange={(e) => handlePrnChange(e.target.value)}
-                  className={`${inputClass} pl-10 pr-4 uppercase font-mono`}
-                />
+            {resetError && (
+              <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+                {resetError}
               </div>
+            )}
 
-              {studentPickerOpen && (
-                <div className="mt-2 rounded-2xl border border-slate-200 dark:border-[#232940] bg-slate-50 dark:bg-[#141828] p-3">
-                  <div className="relative mb-2">
-                    <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            {!resetResult ? (
+              <form onSubmit={handleSendResetLink} className="space-y-4">
+                <div>
+                  <label htmlFor="personal-email" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                    Personal Email <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                     <input
-                      type="search"
-                      placeholder="Search..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="h-8 w-full rounded-lg border border-slate-200 dark:border-[#232940] bg-white dark:bg-[#0c0e17] pl-8 pr-2 text-xs text-slate-900 dark:text-slate-100 outline-none"
+                      id="personal-email"
+                      type="email"
+                      required
+                      placeholder="yourname@gmail.com"
+                      value={personalEmail}
+                      onChange={(e) => setPersonalEmail(e.target.value)}
+                      className={`${inputClass} pl-10 pr-4`}
                     />
                   </div>
-                  <div className="max-h-40 overflow-y-auto space-y-1">
-                    {recommendations.map((s) => (
-                      <button
-                        key={s.roll_no}
-                        type="button"
-                        onClick={() => handleChooseStudent(s)}
-                        className="flex w-full items-center justify-between rounded-lg p-2 text-left text-xs hover:bg-white dark:hover:bg-[#1c2238] transition"
-                      >
-                        <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">{s.name}</span>
-                        <span className="text-[10px] font-mono text-amber-500 shrink-0 ml-2">{s.prn}</span>
-                      </button>
-                    ))}
+                </div>
+                <button
+                  type="submit"
+                  className="login-submit flex h-11 w-full items-center justify-center rounded-xl text-sm font-bold text-white"
+                >
+                  Send Password Change Link
+                </button>
+              </form>
+            ) : (
+              <div className="space-y-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-950/30 p-4">
+                <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                  Link generated for {resetResult.personalEmail}
+                </p>
+                <div className="rounded-xl bg-white dark:bg-[#0c0e17] border border-slate-200 dark:border-slate-700 p-2.5 text-[11px] font-mono break-all text-slate-700 dark:text-slate-300">
+                  {resetResult.resetUrl}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => navigate(`/reset-password?token=${resetResult.token}`)}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5b544] px-4 py-2 text-xs font-bold text-[#090b10] hover:bg-[#e5a83b]"
+                  >
+                    <ExternalLink size={14} /> Open Reset Link
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleCopyLink}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                  >
+                    {copied ? <><Check size={14} className="text-emerald-500" /> Copied</> : <><Copy size={14} /> Copy</>}
+                  </button>
+                  <a
+                    href={`mailto:${encodeURIComponent(resetResult.personalEmail)}?subject=${encodeURIComponent('IT VERTEX Password Reset Link')}&body=${encodeURIComponent(`Use this link to set your new password:\n${resetResult.resetUrl}`)}`}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
+                  >
+                    <Mail size={14} /> Email App
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
+            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+              Sign In
+            </h1>
+
+            {/* Role Selector */}
+            <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+              {roles.map(({ id, label, Icon }) => {
+                const isSelected = role === id
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    onClick={() => changeRole(id)}
+                    className={`relative flex flex-col items-center justify-center rounded-2xl border p-3 text-center transition-all ${
+                      isSelected
+                        ? 'border-[#f5b544] bg-amber-50/70 dark:bg-amber-400/10 text-slate-900 dark:text-white shadow-xs ring-1 ring-amber-400/40'
+                        : 'border-slate-200 dark:border-[#202538] bg-white dark:bg-[#141828] text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
+                    }`}
+                  >
+                    <span className={`flex h-9 w-9 items-center justify-center rounded-xl transition ${
+                      isSelected ? 'bg-[#f5b544] text-[#090b10]' : 'bg-slate-100 dark:bg-[#1e2338] text-slate-500 dark:text-slate-300'
+                    }`}>
+                      <Icon size={17} />
+                    </span>
+                    <span className="mt-2 text-xs font-bold text-slate-900 dark:text-slate-100">{label}</span>
+                  </button>
+                )
+              })}
+            </div>
+
+            {errors.form && (
+              <div role="alert" className="mt-4 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
+                {errors.form}
+              </div>
+            )}
+
+            <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
+              {role === 'student' ? (
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <label htmlFor="login-prn" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                      PRN <span className="text-rose-500">*</span>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => setStudentPickerOpen((prev) => !prev)}
+                      className="text-xs font-semibold text-[#d99a28] dark:text-[#f5b544] hover:underline"
+                    >
+                      {studentPickerOpen ? 'Hide List' : `Select (${allStudents.length})`}
+                    </button>
                   </div>
+
+                  <div className="relative">
+                    <Hash size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="login-prn"
+                      type="text"
+                      placeholder="PRN"
+                      value={prn}
+                      onChange={(e) => handlePrnChange(e.target.value)}
+                      className={`${inputClass} pl-10 pr-4 uppercase font-mono`}
+                    />
+                  </div>
+
+                  {studentPickerOpen && (
+                    <div className="mt-2 rounded-2xl border border-slate-200 dark:border-[#232940] bg-slate-50 dark:bg-[#141828] p-3">
+                      <div className="relative mb-2">
+                        <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                        <input
+                          type="search"
+                          placeholder="Search..."
+                          value={searchQuery}
+                          onChange={(e) => setSearchQuery(e.target.value)}
+                          className="h-8 w-full rounded-lg border border-slate-200 dark:border-[#232940] bg-white dark:bg-[#0c0e17] pl-8 pr-2 text-xs text-slate-900 dark:text-slate-100 outline-none"
+                        />
+                      </div>
+                      <div className="max-h-40 overflow-y-auto space-y-1">
+                        {recommendations.map((s) => (
+                          <button
+                            key={s.roll_no}
+                            type="button"
+                            onClick={() => handleChooseStudent(s)}
+                            className="flex w-full items-center justify-between rounded-lg p-2 text-left text-xs hover:bg-white dark:hover:bg-[#1c2238] transition"
+                          >
+                            <span className="font-semibold text-slate-800 dark:text-slate-200 truncate">{s.name}</span>
+                            <span className="text-[10px] font-mono text-amber-500 shrink-0 ml-2">{s.prn}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {errors.prn && <p className="mt-1 text-xs font-semibold text-rose-500">{errors.prn}</p>}
+                  {errors.student && <p className="mt-1 text-xs font-semibold text-rose-500">{errors.student}</p>}
+                </div>
+              ) : (
+                <div>
+                  <label htmlFor="login-email" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                    Email <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="login-email"
+                      type="email"
+                      placeholder={role === 'staff' ? 'staff@itvertex.edu' : 'admin@itvertex.edu'}
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value)
+                        setErrors((curr) => ({ ...curr, email: undefined }))
+                      }}
+                      className={`${inputClass} pl-10 pr-4`}
+                    />
+                  </div>
+                  {errors.email && <p className="mt-1 text-xs font-semibold text-rose-500">{errors.email}</p>}
                 </div>
               )}
 
-              {errors.prn && <p className="mt-1 text-xs font-semibold text-rose-500">{errors.prn}</p>}
-              {errors.student && <p className="mt-1 text-xs font-semibold text-rose-500">{errors.student}</p>}
-            </div>
-          ) : (
-            <div>
-              <label htmlFor="login-email" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                Email <span className="text-rose-500">*</span>
-              </label>
-              <div className="relative">
-                <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                <input
-                  id="login-email"
-                  type="email"
-                  placeholder={role === 'staff' ? 'staff@itvertex.edu' : 'admin@itvertex.edu'}
-                  value={email}
-                  onChange={(e) => {
-                    setEmail(e.target.value)
-                    setErrors((curr) => ({ ...curr, email: undefined }))
-                  }}
-                  className={`${inputClass} pl-10 pr-4`}
-                />
-              </div>
-              {errors.email && <p className="mt-1 text-xs font-semibold text-rose-500">{errors.email}</p>}
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="login-password" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-              Password <span className="text-rose-500">*</span>
-            </label>
-            <div className="relative">
-              <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input
-                id="login-password"
-                type={showPassword ? 'text' : 'password'}
-                placeholder="Password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value)
-                  setErrors((curr) => ({ ...curr, password: undefined }))
-                }}
-                className={`${inputClass} pl-10 pr-10`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label="Toggle password visibility"
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-              >
-                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-              </button>
-            </div>
-            {errors.password && <p className="mt-1 text-xs font-semibold text-rose-500">{errors.password}</p>}
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="login-submit flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-75"
-          >
-            {loading ? <LoaderCircle size={18} className="animate-spin" /> : 'Sign In'}
-          </button>
-        </form>
-
-        {/* Quick Fill Accounts */}
-        <div className="mt-6 pt-5 border-t border-slate-100 dark:border-[#1f2538] space-y-2.5">
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {allStudents.slice(0, 4).map((s) => (
-              <button
-                key={s.prn}
-                type="button"
-                onClick={() => autoFillStudent(s)}
-                className="demo-card flex items-center justify-between rounded-xl border border-slate-200 dark:border-[#202538] bg-slate-50/70 dark:bg-[#141828] px-3 py-2 text-left"
-              >
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{s.name}</p>
-                  <p className="text-[10px] font-mono text-[#d99a28] dark:text-[#f5b544]">{s.prn}</p>
+              <div>
+                <label htmlFor="login-password" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                  Password <span className="text-rose-500">*</span>
+                </label>
+                <div className="relative">
+                  <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    id="login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="Password"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value)
+                      setErrors((curr) => ({ ...curr, password: undefined }))
+                    }}
+                    className={`${inputClass} pl-10 pr-10`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label="Toggle password visibility"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
                 </div>
-                <span className="text-[10px] font-semibold uppercase text-slate-400 shrink-0 ml-2">Student</span>
-              </button>
-            ))}
-          </div>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-            {allStaff.slice(0, 2).map((st) => (
+                {errors.password && <p className="mt-1 text-xs font-semibold text-rose-500">{errors.password}</p>}
+              </div>
+
               <button
-                key={st.email}
-                type="button"
-                onClick={() => autoFillStaff(st)}
-                className="demo-card rounded-xl border border-slate-200 dark:border-[#202538] bg-slate-50/70 dark:bg-[#141828] px-3 py-2 text-left"
+                type="submit"
+                disabled={loading}
+                className="login-submit flex h-12 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white transition hover:brightness-110 disabled:opacity-75"
               >
-                <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{st.name}</p>
-                <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{st.email}</p>
+                {loading ? <LoaderCircle size={18} className="animate-spin" /> : 'Sign In'}
               </button>
-            ))}
-            <button
-              type="button"
-              onClick={autoFillAdmin}
-              className="demo-card rounded-xl border border-slate-200 dark:border-[#202538] bg-slate-50/70 dark:bg-[#141828] px-3 py-2 text-left"
-            >
-              <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Admin</p>
-              <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">admin@itvertex.edu</p>
-            </button>
-          </div>
-        </div>
+            </form>
+
+            {/* Trial Quick Fill Accounts ONLY (real accounts excluded) */}
+            <div className="mt-6 pt-5 border-t border-slate-100 dark:border-[#1f2538] space-y-2.5">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {trialStudents.map((s) => (
+                  <button
+                    key={s.prn}
+                    type="button"
+                    onClick={() => autoFillStudent(s)}
+                    className="demo-card flex items-center justify-between rounded-xl border border-slate-200 dark:border-[#202538] bg-slate-50/70 dark:bg-[#141828] px-3 py-2 text-left"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{s.name}</p>
+                      <p className="text-[10px] font-mono text-[#d99a28] dark:text-[#f5b544]">{s.prn}</p>
+                    </div>
+                    <span className="text-[10px] font-semibold uppercase text-slate-400 shrink-0 ml-2">Trial</span>
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {trialStaff.map((st) => (
+                  <button
+                    key={st.email}
+                    type="button"
+                    onClick={() => autoFillStaff(st)}
+                    className="demo-card rounded-xl border border-slate-200 dark:border-[#202538] bg-slate-50/70 dark:bg-[#141828] px-3 py-2 text-left"
+                  >
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{st.name}</p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">{st.email}</p>
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={autoFillAdmin}
+                  className="demo-card rounded-xl border border-slate-200 dark:border-[#202538] bg-slate-50/70 dark:bg-[#141828] px-3 py-2 text-left"
+                >
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Admin</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">admin@itvertex.edu</p>
+                </button>
+              </div>
+            </div>
+          </>
+        )}
       </div>
 
       <div className="h-2" />
