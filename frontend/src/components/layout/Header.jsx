@@ -26,9 +26,9 @@ import {
   Moon,
 } from 'lucide-react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
-import { useAuth } from '../context/authContextValue.js'
-import { useTheme } from '../context/ThemeContext.jsx'
-import { useLockBodyScroll } from '../hooks/useLockBodyScroll.js'
+import { useAuth } from '../../context/authContextValue.js'
+import { useTheme } from '../../context/ThemeContext.jsx'
+import { useLockBodyScroll } from '../../hooks/useLockBodyScroll.js'
 import ITPulseLogo from './ITPulseLogo.jsx'
 
 const NAV_ITEMS_BY_ROLE = {

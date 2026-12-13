@@ -11,7 +11,7 @@
 | :--- | :--- |
 | **Project Name** | IT Pulse (Student Activity Management Platform) |
 | **Department** | Department of Information Technology (IT Dept) |
-| **Production URL** | [https://frontend-ten-beta-14.vercel.app](https://frontend-ten-beta-14.vercel.app) |
+| **Production URL** | [https://itvertex.vercel.app](https://itvertex.vercel.app) |
 | **GitHub Repository** | [https://github.com/anuragsutar887-hash/Student-Activity-Management-Platform](https://github.com/anuragsutar887-hash/Student-Activity-Management-Platform) |
 | **Main Branch** | `main` |
 | **Frontend Framework** | React 19 + Vite 8 (Single Page Application) |
@@ -180,11 +180,14 @@ All routes are protected by role-based route guards (`RoleRoute`) in `App.jsx`:
 
 ```
 student-activity-mangement-main/
+├── docs/
+│   ├── PROJECT_SUMMARY.md          Project manual (Markdown)
+│   └── PROJECT_SUMMARY.html        Printable project manual (HTML)
 ├── package.json                    Root package (build proxy for Vercel)
 ├── vercel.json                     Vercel SPA rewrite & build configuration
 ├── supabase/
 │   ├── schema.sql                  Core database schema
-│   └── migration_v2_staff_auth.sql Staff authorization & audit logs
+│   └── migration_v2_staff_authorization.sql Staff authorization & audit logs
 └── frontend/
     ├── index.html                  Vite entry HTML
     ├── package.json                React 19 & Tailwind v4 dependencies
@@ -194,13 +197,9 @@ student-activity-mangement-main/
         ├── App.jsx                 Router & RoleRoute guards
         ├── index.css               Tailwind v4 imports, dark variant, CSS variables
         ├── components/
-        │   ├── Header.jsx          Top navigation, theme toggle, notifications
-        │   ├── Sidebar.jsx         Responsive role-based drawer sidebar
-        │   ├── Card.jsx            Standard metric card
-        │   ├── Modal.jsx           Accessible dialog modal
-        │   ├── CertificateModal.jsx Certificate viewer with print/zoom
-        │   ├── ActivityBrowser.jsx Searchable activity grid & cards
-        │   └── StatusBadge.jsx     Status indicators (Verified, Pending, etc.)
+        │   ├── ui/                 Button, Card, Modal, StatusBadge, ErrorBoundary
+        │   ├── layout/             Header, ITPulseLogo
+        │   └── activities/         ActivityBrowser, ActivityTable, CertificateModal, DocumentUpload, RecentActivities
         ├── context/
         │   ├── AuthContext.jsx     Authentication state & persistence
         │   └── ThemeContext.jsx    Theme state (Light/Dark) & DOM injector

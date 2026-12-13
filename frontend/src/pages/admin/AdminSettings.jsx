@@ -3,8 +3,8 @@ import {
   CheckCircle2, RotateCcw, ShieldCheck, SlidersHorizontal, Tags
 } from 'lucide-react'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
-import Modal from '../../components/Modal.jsx'
-import Button from '../../components/Button.jsx'
+import Modal from '../../components/ui/Modal.jsx'
+import Button from '../../components/ui/Button.jsx'
 import { getCategories, resetAllStudentServiceData } from '../../services/studentService.js'
 import { resetActivities } from '../../services/activityService.js'
 

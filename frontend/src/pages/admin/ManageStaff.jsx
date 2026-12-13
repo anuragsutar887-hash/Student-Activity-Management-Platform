@@ -4,8 +4,8 @@ import {
   ShieldCheck, ShieldOff, Trash2, UserCheck, UserCog, UserPlus, X,
 } from 'lucide-react'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
-import Button from '../../components/Button.jsx'
-import Modal from '../../components/Modal.jsx'
+import Button from '../../components/ui/Button.jsx'
+import Modal from '../../components/ui/Modal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import {
   getAllStaffList, addExtraStaff, updateExtraStaff, deactivateExtraStaff,

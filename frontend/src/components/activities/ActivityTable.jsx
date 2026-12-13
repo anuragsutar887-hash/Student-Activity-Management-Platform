@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Pencil, Trash2 } from 'lucide-react'
-import StatusBadge from './StatusBadge.jsx'
+import StatusBadge from '../ui/StatusBadge.jsx'
 
 export default function ActivityTable({ activities = [], onEdit, onDelete }) {
   return (

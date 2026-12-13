@@ -6,11 +6,11 @@ import {
   Search, X, XCircle
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import Card from '../../components/Card.jsx'
-import Modal from '../../components/Modal.jsx'
-import Button from '../../components/Button.jsx'
-import StatusBadge from '../../components/StatusBadge.jsx'
-import CertificateModal from '../../components/CertificateModal.jsx'
+import Card from '../../components/ui/Card.jsx'
+import Modal from '../../components/ui/Modal.jsx'
+import Button from '../../components/ui/Button.jsx'
+import StatusBadge from '../../components/ui/StatusBadge.jsx'
+import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
 import {
   getAllActivities,

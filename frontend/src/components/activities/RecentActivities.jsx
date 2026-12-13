@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Award, CalendarDays } from 'lucide-react'
-import StatusBadge from './StatusBadge.jsx'
+import StatusBadge from '../ui/StatusBadge.jsx'
 
 function getInitials(name = '') {
   return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()

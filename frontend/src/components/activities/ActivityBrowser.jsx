@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Search, RotateCcw, ExternalLink } from 'lucide-react'
-import StatusBadge from './StatusBadge.jsx'
-import { getStudents } from '../services/studentService.js'
+import StatusBadge from '../ui/StatusBadge.jsx'
+import { getStudents } from '../../services/studentService.js'
 
 export default function ActivityBrowser({ activities, basePath = '/staff/verify', title = 'Activities', withStudent = true, showReason = false, reviewActions = false }) {
   const [query, setQuery] = useState('')

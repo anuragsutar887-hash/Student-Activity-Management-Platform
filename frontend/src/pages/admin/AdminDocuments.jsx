@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react'
 import { FileText, Search, Download, Eye, Trash2 } from 'lucide-react'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
-import Modal from '../../components/Modal.jsx'
-import Button from '../../components/Button.jsx'
-import StatusBadge from '../../components/StatusBadge.jsx'
+import Modal from '../../components/ui/Modal.jsx'
+import Button from '../../components/ui/Button.jsx'
+import StatusBadge from '../../components/ui/StatusBadge.jsx'
 import { getDocuments } from '../../services/activityService.js'
 
 export default function AdminDocuments() {

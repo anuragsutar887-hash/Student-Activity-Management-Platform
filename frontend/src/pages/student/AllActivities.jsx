@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Award, BadgeCheck, CalendarDays, ExternalLink, FileCheck, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import StudentLayout from '../../layouts/StudentLayout.jsx'
-import CertificateModal from '../../components/CertificateModal.jsx'
+import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import { getVerifiedActivities } from '../../services/activityService.js'
 
 function getInitials(name = '') {

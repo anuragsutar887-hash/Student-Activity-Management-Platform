@@ -1,4 +1,4 @@
-import logoSrc from '../assets/it-pulse-logo.png'
+import logoSrc from '../../assets/it-pulse-logo.png'
 
 export default function ITPulseLogo({ size = 48, className = '', shape = 'rounded' }) {
   const isCircle = shape === 'circle'

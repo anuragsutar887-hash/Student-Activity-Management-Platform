@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { BadgeCheck, Clock3, XCircle } from 'lucide-react'
-import Card from '../../components/Card.jsx'
-import ActivityBrowser from '../../components/ActivityBrowser.jsx'
+import Card from '../../components/ui/Card.jsx'
+import ActivityBrowser from '../../components/activities/ActivityBrowser.jsx'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
 import { getAllActivities } from '../../services/activityService.js'
 

@@ -4,7 +4,7 @@ import {
   Trash2, Users, X, Building2, GraduationCap
 } from 'lucide-react'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
-import Modal from '../../components/Modal.jsx'
+import Modal from '../../components/ui/Modal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import {
   getAcademicClasses, getAllAcademicClasses, createAcademicClass, updateAcademicClass,

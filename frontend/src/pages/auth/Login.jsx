@@ -4,8 +4,8 @@ import {
   ArrowRight, Award, BarChart3, CheckCircle, Eye, EyeOff, GraduationCap,
   Hash, Lock, LoaderCircle, Mail, Moon, Plus, Search, ShieldCheck, Sun, Trophy, UserCheck, UserCog, Building2,
 } from 'lucide-react'
-import ITPulseLogo from '../../components/ITPulseLogo.jsx'
-import Modal from '../../components/Modal.jsx'
+import ITPulseLogo from '../../components/layout/ITPulseLogo.jsx'
+import Modal from '../../components/ui/Modal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll.js'

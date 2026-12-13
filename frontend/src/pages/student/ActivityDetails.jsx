@@ -4,9 +4,9 @@ import {
   AlertTriangle, ArrowLeft, Award, CalendarDays, CheckCircle2,
   Clock3, Edit3, FileBadge2, FileText, Globe, MapPin, User, XCircle
 } from 'lucide-react'
-import Button from '../../components/Button.jsx'
-import StatusBadge from '../../components/StatusBadge.jsx'
-import CertificateModal from '../../components/CertificateModal.jsx'
+import Button from '../../components/ui/Button.jsx'
+import StatusBadge from '../../components/ui/StatusBadge.jsx'
+import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import StudentLayout from '../../layouts/StudentLayout.jsx'
 import { getActivityById } from '../../services/activityService.js'
 

@@ -5,7 +5,7 @@ import {
   ChevronRight, ClipboardList, Clock3, Download, ExternalLink, FileCheck, FileText,
   GraduationCap, Hourglass, PlusCircle, ShieldCheck, Sparkles, Trophy, Users, XCircle
 } from 'lucide-react'
-import CertificateModal from '../../components/CertificateModal.jsx'
+import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import StudentLayout from '../../layouts/StudentLayout.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import { getActivitiesForStudent, getRecentApprovedActivitiesForStudent } from '../../services/activityService.js'

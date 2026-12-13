@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Search, ClipboardList } from 'lucide-react'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
-import ActivityBrowser from '../../components/ActivityBrowser.jsx'
+import ActivityBrowser from '../../components/activities/ActivityBrowser.jsx'
 import { getAllActivities } from '../../services/activityService.js'
 
 export default function StudentSubmissions() {

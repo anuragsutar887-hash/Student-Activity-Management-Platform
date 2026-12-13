@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { FileText, Search, Download, Eye, Award } from 'lucide-react'
-import Button from '../../components/Button.jsx'
-import StatusBadge from '../../components/StatusBadge.jsx'
-import CertificateModal from '../../components/CertificateModal.jsx'
+import Button from '../../components/ui/Button.jsx'
+import StatusBadge from '../../components/ui/StatusBadge.jsx'
+import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
 import { getActivityById, getDocuments } from '../../services/activityService.js'
 

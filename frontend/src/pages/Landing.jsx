@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/authContextValue.js'
-import ITPulseLogo from '../components/ITPulseLogo.jsx'
+import ITPulseLogo from '../components/layout/ITPulseLogo.jsx'
 import './auth/Login.css'
 
 const dashboardPaths = {

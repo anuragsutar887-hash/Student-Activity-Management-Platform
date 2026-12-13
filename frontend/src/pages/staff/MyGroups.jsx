@@ -1,7 +1,7 @@
 ﻿import { useMemo, useState } from 'react'
 import { BookOpen, ChevronRight, Search, UserCheck, Users, X } from 'lucide-react'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
-import Modal from '../../components/Modal.jsx'
+import Modal from '../../components/ui/Modal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import {
   getStaffAssignments, getAcademicClassById, getClassMemberships,

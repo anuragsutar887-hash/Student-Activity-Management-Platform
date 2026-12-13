@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { Award, CheckCircle2, Clock3, Download, FileCheck, FileUp, ShieldCheck, X, XCircle } from 'lucide-react'
-import Button from './Button.jsx'
-import { useLockBodyScroll } from '../hooks/useLockBodyScroll.js'
+import Button from '../ui/Button.jsx'
+import { useLockBodyScroll } from '../../hooks/useLockBodyScroll.js'
 
 export default function CertificateModal({ open, onClose, activity }) {
   const isVisible = Boolean(open && activity)
