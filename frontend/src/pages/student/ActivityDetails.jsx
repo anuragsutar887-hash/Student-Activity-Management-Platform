@@ -2,19 +2,22 @@ import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import {
   AlertTriangle, ArrowLeft, Award, CalendarDays, CheckCircle2,
-  Clock3, Edit3, FileBadge2, FileText, Globe, MapPin, User, XCircle
+  Clock3, Edit3, FileBadge2, FileText, Globe, Lock, MapPin, User, XCircle
 } from 'lucide-react'
 import Button from '../../components/ui/Button.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
 import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import StudentLayout from '../../layouts/StudentLayout.jsx'
-import { getActivityById } from '../../services/activityService.js'
+import { useAuth } from '../../context/authContextValue.js'
+import { canViewCertificate, getActivityById, getApprovingAuthority } from '../../services/activityService.js'
 
 export default function ActivityDetails() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { currentUser } = useAuth()
   const activity = getActivityById(id)
   const [certModalOpen, setCertModalOpen] = useState(false)
+  const isCertificateVisible = canViewCertificate(activity, currentUser)
 
   return (
     <StudentLayout title="Activity Details">
@@ -112,7 +115,7 @@ export default function ActivityDetails() {
               {/* Certificate Proof Box */}
               <div className="mt-6 border-t border-slate-100 dark:border-slate-800 pt-6">
                 <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-3">Supporting Certificate &amp; Proof</h3>
-                {activity.certificate || activity.status === 'Verified' ? (
+                {isCertificateVisible ? (
                   <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 rounded-2xl border border-indigo-200 dark:border-indigo-900/60 bg-indigo-50/60 dark:bg-indigo-950/40 p-4">
                     <div className="flex items-center gap-3">
                       <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-xs">
@@ -122,7 +125,7 @@ export default function ActivityDetails() {
                         <p className="text-sm font-bold text-indigo-950 dark:text-indigo-200">
                           {activity.certificate || `${activity.name.toLowerCase().replaceAll(' ', '-')}-certificate.pdf`}
                         </p>
-                        <p className="text-xs text-indigo-700 dark:text-indigo-300">Official authenticated achievement document</p>
+                        <p className="text-xs text-indigo-700 dark:text-indigo-300">Approved &amp; authenticated achievement document</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -132,8 +135,12 @@ export default function ActivityDetails() {
                     </div>
                   </div>
                 ) : (
-                  <div className="rounded-xl bg-slate-50 dark:bg-slate-800 p-4 text-xs text-slate-500 dark:text-slate-400">
-                    No certificate was uploaded for this activity. You can edit this record to attach one.
+                  <div className="flex items-center gap-3 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/30 p-4 text-xs text-amber-800 dark:text-amber-300">
+                    <Lock size={16} className="shrink-0" />
+                    <span>
+                      Certificate is hidden until approved by the{' '}
+                      <strong>{getApprovingAuthority(activity) === 'admin' ? 'Administrator' : 'Batch Staff Coordinator'}</strong>.
+                    </span>
                   </div>
                 )}
               </div>

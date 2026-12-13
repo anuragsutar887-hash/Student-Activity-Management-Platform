@@ -4,11 +4,14 @@ import AdminLayout from '../../layouts/AdminLayout.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import Button from '../../components/ui/Button.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
-import { getDocuments } from '../../services/activityService.js'
+import { useAuth } from '../../context/authContextValue.js'
+import { addAuditLog } from '../../services/academicService.js'
+import { deleteActivity, getDocuments } from '../../services/activityService.js'
 
 export default function AdminDocuments() {
+  const { currentUser } = useAuth()
   const [query, setQuery] = useState('')
-  const [docs, setDocs] = useState(getDocuments())
+  const [docs, setDocs] = useState(() => getDocuments())
   const [type, setType] = useState('All')
   const [status, setStatus] = useState('All')
   const [from, setFrom] = useState('')
@@ -53,9 +56,9 @@ export default function AdminDocuments() {
       <main>
         <div className="mb-6">
           <p className="text-sm font-semibold text-indigo-700">Administration</p>
-          <h2 className="mt-2 text-2xl font-bold">Documents</h2>
+          <h2 className="mt-2 text-2xl font-bold">Approved Certificates &amp; Documents</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Review certificate files from student activity submissions.
+            Approved certificates across the portal. Unapproved submissions remain hidden until verified by their approving authority.
           </p>
         </div>
 
@@ -87,9 +90,7 @@ export default function AdminDocuments() {
             className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
           >
             <option>All</option>
-            {['Verified', 'Pending', 'Rejected'].map((item) => (
-              <option key={item}>{item}</option>
-            ))}
+            <option value="Verified">Verified</option>
           </select>
           <label className="text-xs text-slate-500">
             Uploaded from
@@ -195,11 +196,22 @@ export default function AdminDocuments() {
               <Button
                 variant="danger"
                 onClick={() => {
-                  setDocs(docs.filter((d) => d.id !== confirm.id))
+                  if (confirm?.activityId) {
+                    deleteActivity(confirm.activityId)
+                    addAuditLog({
+                      actor: currentUser?.email || 'admin@itvertex.edu',
+                      actorRole: 'admin',
+                      action: 'certificate_deleted',
+                      targetType: 'activity',
+                      targetId: String(confirm.activityId),
+                      targetLabel: `${confirm.fileName} (${confirm.activityName})`,
+                    })
+                  }
+                  setDocs(getDocuments())
                   setConfirm(null)
                 }}
               >
-                Remove document
+                Delete Certificate
               </Button>
             </>
           }

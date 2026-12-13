@@ -1,21 +1,17 @@
 ﻿import { useMemo, useState } from 'react'
 import {
-  BookOpen, Building2, Calendar, Check, ChevronDown, Edit2, Plus, Search,
-  ShieldCheck, ShieldOff, Trash2, UserCheck, UserCog, UserPlus, X,
+  BookOpen, Edit2, RefreshCw, Search,
+  ShieldCheck, ShieldOff, UserCheck, UserCog, UserPlus, X,
 } from 'lucide-react'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
-import Button from '../../components/ui/Button.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import {
-  getAllStaffList, addExtraStaff, updateExtraStaff, deactivateExtraStaff,
-  getAllStaffAssignments, assignStaff, revokeStaffAssignment, reassignStaff,
-  getAcademicClasses,
+  activateExtraStaff, addExtraStaff, assignStaff, deactivateExtraStaff,
+  getAcademicClasses, getAllStaffAssignments, getAllStaffList,
+  reassignStaff, revokeStaffAssignment, updateExtraStaff,
 } from '../../services/academicService.js'
 import { getDepartments } from '../../services/studentService.js'
-
-const YEAR_LEVELS = ['FY', 'SY', 'TY', 'Final Year']
-const SESSIONS = ['2024-25', '2025-26', '2026-27', '2027-28']
 
 function classLabel(c) {
   return `${c.academic_session} - ${c.year_level} - ${c.department}${c.division ? ` (${c.division})` : ''}`
@@ -23,7 +19,7 @@ function classLabel(c) {
 
 export default function ManageStaff() {
   const { currentUser } = useAuth()
-  const adminEmail = currentUser?.email || 'admin@itpulse.edu'
+  const adminEmail = currentUser?.email || 'admin@itvertex.edu'
 
   const [staffList, setStaffList] = useState(() => getAllStaffList())
   const [assignments, setAssignments] = useState(() => getAllStaffAssignments())
@@ -41,13 +37,15 @@ export default function ManageStaff() {
   const [editStaffOpen, setEditStaffOpen] = useState(false)
   const [deactivateOpen, setDeactivateOpen] = useState(false)
   const [assignOpen, setAssignOpen] = useState(false)
+  const [switchOpen, setSwitchOpen] = useState(false)
   const [revokeOpen, setRevokeOpen] = useState(false)
 
   const [selectedStaff, setSelectedStaff] = useState(null)
   const [selectedAssignment, setSelectedAssignment] = useState(null)
+  const [switchTargetEmail, setSwitchTargetEmail] = useState('')
 
   // Forms
-  const [form, setForm] = useState({ name: '', email: '', department: 'Information Technology', designation: 'Faculty' })
+  const [form, setForm] = useState({ name: '', email: '', password: 'Staff@2026', department: 'Information Technology', designation: 'Batch Coordinator' })
   const [assignForm, setAssignForm] = useState({ classId: '', notes: '' })
   const [formError, setFormError] = useState('')
 
@@ -79,10 +77,16 @@ export default function ManageStaff() {
     if (!form.name.trim()) { setFormError('Name is required.'); return }
     if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) { setFormError('Valid email is required.'); return }
     try {
-      addExtraStaff({ name: form.name.trim(), email: form.email.trim().toLowerCase(), department: form.department, designation: form.designation }, adminEmail)
+      addExtraStaff({
+        name: form.name.trim(),
+        email: form.email.trim().toLowerCase(),
+        password: form.password.trim() || 'Staff@2026',
+        department: form.department,
+        designation: form.designation,
+      }, adminEmail)
       refreshStores()
       setAddStaffOpen(false)
-      setForm({ name: '', email: '', department: 'Information Technology', designation: 'Faculty' })
+      setForm({ name: '', email: '', password: 'Staff@2026', department: 'Information Technology', designation: 'Batch Coordinator' })
       showNotice(`Staff member "${form.name.trim()}" added successfully.`)
     } catch (err) { setFormError(err.message) }
   }
@@ -106,6 +110,39 @@ export default function ManageStaff() {
       setDeactivateOpen(false)
       showNotice(`${selectedStaff.name} has been deactivated.`, 'warning')
     } catch (err) { showNotice(err.message, 'error') }
+  }
+
+  function handleReactivate(staff) {
+    try {
+      activateExtraStaff(staff.id, adminEmail)
+      refreshStores()
+      showNotice(`${staff.name} has been reactivated.`)
+    } catch (err) { showNotice(err.message, 'error') }
+  }
+
+  function handleSwitchAccess(e) {
+    e.preventDefault(); setFormError('')
+    if (!selectedAssignment || !switchTargetEmail) {
+      setFormError('Select a staff member to transfer batch access to.')
+      return
+    }
+    const targetStaff = staffList.find(s => s.email.toLowerCase() === switchTargetEmail.toLowerCase())
+    if (!targetStaff) {
+      setFormError('Selected staff member was not found.')
+      return
+    }
+    try {
+      reassignStaff({
+        classId: selectedAssignment.class_id,
+        newStaffEmail: targetStaff.email,
+        newStaffName: targetStaff.name,
+        notes: `Access switched from ${selectedAssignment.staff_name}`,
+      }, adminEmail)
+      refreshStores()
+      setSwitchOpen(false)
+      setSwitchTargetEmail('')
+      showNotice(`Batch access switched from ${selectedAssignment.staff_name} to ${targetStaff.name}.`)
+    } catch (err) { setFormError(err.message) }
   }
 
   function handleAssign(e) {
@@ -139,6 +176,10 @@ export default function ManageStaff() {
     setSelectedAssignment(assignment); setRevokeOpen(true)
   }
 
+  function openSwitch(assignment) {
+    setSelectedAssignment(assignment); setSwitchTargetEmail(''); setFormError(''); setSwitchOpen(true)
+  }
+
   function openEdit(staff) {
     setSelectedStaff(staff)
     setForm({ name: staff.name, email: staff.email, department: staff.department || 'Information Technology', designation: staff.designation || 'Faculty' })
@@ -162,7 +203,7 @@ export default function ManageStaff() {
           <button
             id="btn-add-staff"
             type="button"
-            onClick={() => { setForm({ name: '', email: '', department: 'Information Technology', designation: 'Faculty' }); setFormError(''); setAddStaffOpen(true) }}
+            onClick={() => { setForm({ name: '', email: '', password: 'Staff@2026', department: 'Information Technology', designation: 'Batch Coordinator' }); setFormError(''); setAddStaffOpen(true) }}
             className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition"
           >
             <UserPlus size={16} /> Add Staff Member
@@ -243,9 +284,13 @@ export default function ManageStaff() {
                           <button id={`btn-edit-${staff.id}`} type="button" onClick={() => openEdit(staff)} className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-700/40 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 transition">
                             <Edit2 size={13} /> Edit
                           </button>
-                          {staff.status === 'Active' && (
+                          {staff.status === 'Active' ? (
                             <button id={`btn-deactivate-${staff.id}`} type="button" onClick={() => openDeactivate(staff)} className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-900/30 px-3 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition">
                               <ShieldOff size={13} /> Deactivate
+                            </button>
+                          ) : (
+                            <button type="button" onClick={() => handleReactivate(staff)} className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/30 px-3 py-1.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 transition">
+                              <ShieldCheck size={13} /> Activate
                             </button>
                           )}
                         </>
@@ -267,14 +312,23 @@ export default function ManageStaff() {
                                 <span className="text-sm font-medium text-slate-700 dark:text-slate-300">{ac ? classLabel(ac) : `Group #${a.class_id}`}</span>
                                 <span className="rounded-full bg-emerald-100 dark:bg-emerald-900/40 px-2 py-0.5 text-xs font-semibold text-emerald-700 dark:text-emerald-300">Active</span>
                               </div>
-                              <button
-                                id={`btn-revoke-${a.id}`}
-                                type="button"
-                                onClick={() => openRevoke(a)}
-                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition"
-                              >
-                                <X size={11} /> Revoke
-                              </button>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => openSwitch(a)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 px-2.5 py-1 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-100 transition"
+                                >
+                                  <RefreshCw size={11} /> Switch Staff
+                                </button>
+                                <button
+                                  id={`btn-revoke-${a.id}`}
+                                  type="button"
+                                  onClick={() => openRevoke(a)}
+                                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition"
+                                >
+                                  <X size={11} /> Revoke
+                                </button>
+                              </div>
                             </div>
                           )
                         })}
@@ -298,7 +352,11 @@ export default function ManageStaff() {
           </div>
           <div>
             <label htmlFor="add-staff-email" className={labelClass}>Email Address *</label>
-            <input id="add-staff-email" type="email" className={inputClass} value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="jane.smith@itpulse.edu" required />
+            <input id="add-staff-email" type="email" className={inputClass} value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} placeholder="staff2@itvertex.edu" required />
+          </div>
+          <div>
+            <label htmlFor="add-staff-password" className={labelClass}>Login Password *</label>
+            <input id="add-staff-password" type="text" className={inputClass} value={form.password} onChange={e => setForm(f => ({ ...f, password: e.target.value }))} placeholder="Staff@2026" required />
           </div>
           <div>
             <label htmlFor="add-staff-dept" className={labelClass}>Department</label>
@@ -382,6 +440,37 @@ export default function ManageStaff() {
             <button type="button" id="btn-confirm-revoke" onClick={handleRevoke} className="rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700 transition">Revoke Access</button>
           </div>
         </div>
+      </Modal>
+
+      {/* Switch Staff Access Modal */}
+      <Modal open={switchOpen} onClose={() => setSwitchOpen(false)} title="Switch Batch Access to Another Staff">
+        <form onSubmit={handleSwitchAccess} className="space-y-4 p-4">
+          {formError && <p className="rounded-xl bg-rose-50 dark:bg-rose-900/20 p-3 text-sm text-rose-700 dark:text-rose-300">{formError}</p>}
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Transfer access from <strong>{selectedAssignment?.staff_name}</strong> to another active staff member. The previous staff member will lose access immediately.
+          </p>
+          <div>
+            <label className={labelClass}>New Batch Staff *</label>
+            <select
+              className={inputClass}
+              value={switchTargetEmail}
+              onChange={(e) => setSwitchTargetEmail(e.target.value)}
+            >
+              <option value="">Select target staff member…</option>
+              {staffList
+                .filter((s) => s.status === 'Active' && s.email.toLowerCase() !== String(selectedAssignment?.staff_email || '').toLowerCase())
+                .map((s) => (
+                  <option key={s.email} value={s.email}>
+                    {s.name} ({s.email})
+                  </option>
+                ))}
+            </select>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={() => setSwitchOpen(false)} className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+            <button type="submit" className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Switch Access</button>
+          </div>
+        </form>
       </Modal>
 
       {/* Deactivate Modal */}

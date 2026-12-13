@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   Award, BadgeCheck, CheckCircle2, ChevronRight, ClipboardList, Clock3,
-  ExternalLink, FileBarChart, RotateCcw,
-  Search, X, XCircle
+  ExternalLink, FileBarChart, FilePlus2, Lock, RotateCcw,
+  Search, Users, X, XCircle
 } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import Card from '../../components/ui/Card.jsx'
@@ -13,16 +13,20 @@ import StatusBadge from '../../components/ui/StatusBadge.jsx'
 import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
 import {
+  canViewCertificate,
   getAllActivities,
-  verifyActivity, rejectActivity
+  isStaffSubmitted,
+  rejectActivity,
+  verifyActivity,
 } from '../../services/activityService.js'
 import { getDepartments, getStudents } from '../../services/studentService.js'
 import { useAuth } from '../../context/authContextValue.js'
 import {
   addAuditLog,
-  getStaffAssignments,
   getAcademicClassById,
   getClassMemberships,
+  getStaffAssignments,
+  isStaffAuthorizedForStudent,
 } from '../../services/academicService.js'
 
 export default function StaffDashboard() {
@@ -50,6 +54,27 @@ export default function StaffDashboard() {
   const myAssignments = useMemo(() => getStaffAssignments({ staffEmail, status: 'Active' }), [staffEmail])
   const myClasses = useMemo(() => myAssignments.map(a => getAcademicClassById(a.class_id)).filter(Boolean), [myAssignments])
 
+  const allAssignedPrns = useMemo(() => {
+    const prns = new Set()
+    myClasses.forEach((c) => {
+      getClassMemberships({ classId: c.id, status: 'Active' }).forEach((m) => {
+        prns.add(String(m.student_prn || '').toUpperCase())
+      })
+    })
+    return prns
+  }, [myClasses])
+
+  // Staff only sees student submissions belonging to their assigned batches (plus their own staff submissions)
+  const scopedActivities = useMemo(() => {
+    return activities.filter((item) => {
+      if (isStaffSubmitted(item)) {
+        return String(item.submitted_by_email || '').toLowerCase() === staffEmail.toLowerCase()
+      }
+      const prn = String(item.prn || item.student_id || '').toUpperCase()
+      return allAssignedPrns.has(prn)
+    })
+  }, [activities, allAssignedPrns, staffEmail])
+
   const groupEnrolledPrns = useMemo(() => {
     if (selectedGroup === 'All') return null
     const memberships = getClassMemberships({ classId: selectedGroup, status: 'Active' })
@@ -57,15 +82,15 @@ export default function StaffDashboard() {
   }, [selectedGroup])
 
   // Counts
-  const totalSubmissions = activities.length
-  const pendingCount = activities.filter((a) => a.status === 'Pending').length
-  const verifiedCount = activities.filter((a) => a.status === 'Verified').length
-  const rejectedCount = activities.filter((a) => a.status === 'Rejected').length
+  const totalSubmissions = scopedActivities.length
+  const pendingCount = scopedActivities.filter((a) => a.status === 'Pending').length
+  const verifiedCount = scopedActivities.filter((a) => a.status === 'Verified').length
+  const rejectedCount = scopedActivities.filter((a) => a.status === 'Rejected').length
 
   // Filtered Activities for Verification Table
   const filteredActivities = useMemo(() => {
     const q = searchStudent.trim().toLowerCase()
-    return activities.filter((item) => {
+    return scopedActivities.filter((item) => {
       const student = students.find((s) => String(s.id) === String(item.student_id))
       const matchesSearch =
         !q ||
@@ -84,7 +109,7 @@ export default function StaffDashboard() {
 
       return matchesSearch && matchesDept && matchesYear && matchesStatus && matchesGroup
     })
-  }, [activities, searchStudent, selectedDept, selectedYear, selectedStatus, students, groupEnrolledPrns])
+  }, [scopedActivities, searchStudent, selectedDept, selectedYear, selectedStatus, students, groupEnrolledPrns])
 
   // Category & Status Data for Charts
   const categoryData = useMemo(() => {
@@ -106,17 +131,15 @@ export default function StaffDashboard() {
 
   function isReviewBlocked(item) {
     if (!item) return false
-    const submitterEmail = String(item.student_email || item.email || '').toLowerCase()
+    const submitterEmail = String(item.submitted_by_email || item.student_email || item.email || '').toLowerCase()
     const submitterName = String(item.student_name || '').toLowerCase()
     const isSelfReview = (
       (reviewerEmail && submitterEmail && reviewerEmail === submitterEmail) ||
       (reviewerName && submitterName && reviewerName === submitterName)
     )
-    const isStaffSubmitted = (
-      String(item.submitter_role || '').toLowerCase() === 'staff' ||
-      String(item.student_role || '').toLowerCase() === 'staff'
-    )
-    return isSelfReview || isStaffSubmitted
+    const staffSubmitted = isStaffSubmitted(item)
+    const authorized = isStaffAuthorizedForStudent(reviewerEmail, [item.prn, item.roll_no, item.student_id])
+    return isSelfReview || staffSubmitted || !authorized
   }
 
   function handleQuickVerify(activity) {
@@ -212,23 +235,26 @@ export default function StaffDashboard() {
           </div>
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Link
+              to="/staff/groups"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/10 transition"
+            >
+              <Users size={14} />
+              Manage Batch Students
+            </Link>
+            <Link
               to="/staff/reports"
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/10 transition"
             >
               <FileBarChart size={14} />
-              Export NAAC Dossier
+              Reports
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setNotice('Batch approved 5 top-ranked student credentials directly into the verification ledger.')
-                window.setTimeout(() => setNotice(''), 4000)
-              }}
+            <Link
+              to="/staff/activity/add"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5b544] px-4 py-2 text-xs font-black text-[#090b10] shadow-[0_4px_16px_rgba(245,181,68,0.3)] hover:bg-[#e5a83b] transition"
             >
-              <CheckCircle2 size={14} />
-              + Batch Approve (5 Selected)
-            </button>
+              <FilePlus2 size={14} />
+              + Add Certificate
+            </Link>
           </div>
         </section>
 
@@ -403,16 +429,21 @@ export default function StaffDashboard() {
                       </td>
                       <td className="px-4 py-4 text-xs text-slate-500 dark:text-slate-400">{item.date}</td>
                       <td className="px-4 py-4">
-                        {item.certificate || item.status === 'Verified' ? (
+                        {canViewCertificate(item, currentUser, {
+                          inReviewQueue: true,
+                          isAuthorizedBatchStaff: isStaffAuthorizedForStudent(reviewerEmail, [item.prn, item.roll_no, item.student_id]),
+                        }) && item.certificate ? (
                           <button
                             type="button"
                             onClick={() => setViewingCertActivity(item)}
                             className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900"
                           >
-                            <Award size={14} /> View Proof
+                            <Award size={14} /> Inspect Proof
                           </button>
                         ) : (
-                          <span className="text-xs text-slate-400 italic">None attached</span>
+                          <span className="inline-flex items-center gap-1 text-xs text-amber-600 font-medium">
+                            <Lock size={12} /> {item.status === 'Verified' ? 'Approved' : 'Hidden until approved'}
+                          </span>
                         )}
                       </td>
                       <td className="px-4 py-4">
@@ -605,6 +636,7 @@ export default function StaffDashboard() {
           open={Boolean(viewingCertActivity)}
           onClose={() => setViewingCertActivity(null)}
           activity={viewingCertActivity}
+          allowUnapprovedReview={Boolean(viewingCertActivity && !isReviewBlocked(viewingCertActivity))}
         />
       </main>
     </StaffLayout>

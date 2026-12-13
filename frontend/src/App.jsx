@@ -17,9 +17,12 @@ import StudentSubmissions from './pages/staff/StudentSubmissions.jsx'
 import VerifyActivity from './pages/staff/VerifyActivity.jsx'
 import StaffProfile from './pages/staff/StaffProfile.jsx'
 import StaffActivityList from './pages/staff/StaffActivityList.jsx'
+import StaffAddCertificate from './pages/staff/StaffAddCertificate.jsx'
 import StudentDirectory, { StudentRecord } from './pages/staff/StudentDirectory.jsx'
 import StaffDocuments from './pages/staff/StaffDocuments.jsx'
 import MyGroups from './pages/staff/MyGroups.jsx'
+import { getStudentById } from './services/studentService.js'
+import { clearMockSession } from './services/authService.js'
 import AdminDashboard from './pages/admin/AdminDashboard.jsx'
 import ManageStudents from './pages/admin/ManageStudents.jsx'
 import ManageStaff from './pages/admin/ManageStaff.jsx'
@@ -36,6 +39,13 @@ function RoleRoute({ role, children }) {
   const { currentUser } = useAuth()
   if (!currentUser) return <Navigate to="/login" replace />
   const currentRole = String(currentUser.role ?? '').toLowerCase()
+  if (currentRole === 'student') {
+    const liveStudent = getStudentById(currentUser.prn || currentUser.roll_no || currentUser.id)
+    if (!liveStudent || liveStudent.status === 'Banned' || liveStudent.status === 'Inactive') {
+      clearMockSession()
+      return <Navigate to="/login" replace />
+    }
+  }
   if (currentRole !== role) {
     const destination = ['student', 'staff', 'admin'].includes(currentRole) ? `/${currentRole}/dashboard` : '/login'
     return <Navigate to={destination} replace />
@@ -60,6 +70,8 @@ function AppRoutes() {
 
       {/* Staff Module Routes */}
       <Route path="/staff/dashboard" element={<RoleRoute role="staff"><StaffDashboard /></RoleRoute>} />
+      <Route path="/staff/activity/add" element={<RoleRoute role="staff"><StaffAddCertificate /></RoleRoute>} />
+      <Route path="/staff/add-certificate" element={<RoleRoute role="staff"><StaffAddCertificate /></RoleRoute>} />
       <Route path="/staff/submissions" element={<RoleRoute role="staff"><StudentSubmissions /></RoleRoute>} />
       <Route path="/staff/pending" element={<RoleRoute role="staff"><StaffActivityList status="Pending" /></RoleRoute>} />
       <Route path="/staff/verified" element={<RoleRoute role="staff"><StaffActivityList status="Verified" /></RoleRoute>} />

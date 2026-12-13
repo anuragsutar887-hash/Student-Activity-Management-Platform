@@ -73,9 +73,9 @@ export default function StaffDocuments() {
       <main>
         <div className="mb-6">
           <p className="text-sm font-semibold text-indigo-700">Staff workspace</p>
-          <h2 className="mt-2 text-2xl font-bold">Certificates &amp; Documents</h2>
+          <h2 className="mt-2 text-2xl font-bold">Approved Certificates &amp; Documents</h2>
           <p className="mt-1 text-sm text-slate-500">
-            Browse verified evidence files and co-curricular certificates uploaded by IT students.
+            Browse verified certificates only. Unapproved certificates stay hidden until approved by the approving authority.
           </p>
         </div>
 
@@ -107,9 +107,7 @@ export default function StaffDocuments() {
             className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
           >
             <option>All</option>
-            {['Verified', 'Pending', 'Rejected'].map((value) => (
-              <option key={value}>{value}</option>
-            ))}
+            <option value="Verified">Verified</option>
           </select>
           <label className="text-xs text-slate-500">
             From

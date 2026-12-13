@@ -1,14 +1,27 @@
 ﻿/**
- * IT Pulse - Academic Service
- * Manages academic classes, staff assignments, class memberships, and audit logs.
+ * IT VERTEX - Academic Service
+ * Manages academic batches/classes, staff assignments, class memberships, staff accounts, and audit logs.
  */
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
 
-const CLASSES_KEY = 'itpulse-academic-classes-v1'
-const ASSIGNMENTS_KEY = 'itpulse-staff-assignments-v1'
-const MEMBERSHIPS_KEY = 'itpulse-class-memberships-v1'
-const AUDIT_KEY = 'itpulse-audit-logs-v1'
-const EXTRA_STAFF_KEY = 'itpulse-extra-staff-v1'
+const CLASSES_KEY = 'itvertex-academic-classes-v1'
+const ASSIGNMENTS_KEY = 'itvertex-staff-assignments-v1'
+const MEMBERSHIPS_KEY = 'itvertex-class-memberships-v1'
+const AUDIT_KEY = 'itvertex-audit-logs-v1'
+const STAFF_ACCOUNTS_KEY = 'itvertex-staff-accounts-v1'
+
+// Purge legacy keys
+try {
+  [
+    'itpulse-academic-classes-v1',
+    'itpulse-staff-assignments-v1',
+    'itpulse-class-memberships-v1',
+    'itpulse-audit-logs-v1',
+    'itpulse-extra-staff-v1',
+  ].forEach((k) => localStorage.removeItem(k))
+} catch {
+  // ignore
+}
 
 function nextId(items) {
   const max = items.reduce((m, i) => Math.max(m, Number(i.id) || 0), 0)
@@ -31,16 +44,69 @@ function persist(key, data) {
 
 const SEED_CLASSES = [
   { id: 1, academic_session: '2026-27', year_level: 'FY', department: 'Information Technology', division: null, status: 'Active', created_at: new Date().toISOString() },
-  { id: 2, academic_session: '2026-27', year_level: 'SY', department: 'Information Technology', division: null, status: 'Active', created_at: new Date().toISOString() },
+  { id: 2, academic_session: '2026-27', year_level: 'SY', department: 'Information Technology', division: 'C', status: 'Active', created_at: new Date().toISOString() },
   { id: 3, academic_session: '2026-27', year_level: 'TY', department: 'Information Technology', division: null, status: 'Active', created_at: new Date().toISOString() },
   { id: 4, academic_session: '2026-27', year_level: 'Final Year', department: 'Information Technology', division: null, status: 'Active', created_at: new Date().toISOString() },
+]
+
+// ─── Trial Seed: Strictly 1 Staff Account, 1 Batch Assignment, 1 Student Enrollment ───
+const SEED_STAFF = [
+  {
+    id: 201,
+    name: 'Dr. P. K. Deshmukh',
+    email: 'staff@itvertex.edu',
+    password: 'Staff@2026',
+    department: 'Information Technology',
+    designation: 'Batch Coordinator',
+    role: 'staff',
+    status: 'Active',
+    created_at: new Date().toISOString(),
+  },
+]
+
+const SEED_ASSIGNMENTS = [
+  {
+    id: 1,
+    staff_email: 'staff@itvertex.edu',
+    staff_name: 'Dr. P. K. Deshmukh',
+    class_id: 2,
+    status: 'Active',
+    assigned_by: 'admin@itvertex.edu',
+    assigned_at: new Date().toISOString(),
+    revoked_at: null,
+    revoked_by: null,
+    notes: 'Initial trial batch coordinator',
+  },
+]
+
+const SEED_MEMBERSHIPS = [
+  {
+    id: 1,
+    student_prn: '112103060',
+    student_name: 'Anurag Sutar',
+    student_email: 'student@itvertex.edu',
+    class_id: 2,
+    status: 'Active',
+    enrolled_by: 'admin@itvertex.edu',
+    enrolled_at: new Date().toISOString(),
+    removed_at: null,
+    removed_by: null,
+    notes: 'Trial student enrollment',
+  },
 ]
 
 let classStore = read(CLASSES_KEY, null)
 if (!classStore) { classStore = SEED_CLASSES; persist(CLASSES_KEY, classStore) }
 
-let assignmentStore = read(ASSIGNMENTS_KEY, [])
-let membershipStore = read(MEMBERSHIPS_KEY, [])
+let staffStore = read(STAFF_ACCOUNTS_KEY, null)
+if (!staffStore) { staffStore = SEED_STAFF; persist(STAFF_ACCOUNTS_KEY, staffStore) }
+
+let assignmentStore = read(ASSIGNMENTS_KEY, null)
+if (!assignmentStore) { assignmentStore = SEED_ASSIGNMENTS; persist(ASSIGNMENTS_KEY, assignmentStore) }
+
+let membershipStore = read(MEMBERSHIPS_KEY, null)
+if (!membershipStore) { membershipStore = SEED_MEMBERSHIPS; persist(MEMBERSHIPS_KEY, membershipStore) }
+
 let auditStore = read(AUDIT_KEY, [])
 
 // AUDIT LOG
@@ -66,16 +132,16 @@ export function addAuditLog({ actor, actorRole = null, action, targetType = null
 
 export function getAuditLogs({ limit = 200 } = {}) { return auditStore.slice(0, limit) }
 
-// ACADEMIC CLASSES
+// ACADEMIC CLASSES / BATCHES
 export function getAcademicClasses() { return classStore.filter(c => c.status === 'Active') }
 export function getAllAcademicClasses() { return [...classStore] }
 export function getAcademicClassById(id) { return classStore.find(c => String(c.id) === String(id)) ?? null }
 
 function classLabel(c) { return `${c.academic_session} - ${c.year_level} - ${c.department}${c.division ? ` (${c.division})` : ''}` }
 
-export function createAcademicClass({ academic_session, year_level, department, division = null }, actorEmail = 'admin') {
+export function createAcademicClass({ academic_session, year_level, department, division = null }, actorEmail = 'admin@itvertex.edu') {
   const exists = classStore.find(c => c.academic_session === academic_session && c.year_level === year_level && c.department === department && (c.division ?? null) === (division ?? null))
-  if (exists) throw new Error(`Academic group already exists: ${academic_session} - ${year_level} - ${department}`)
+  if (exists) throw new Error(`Academic batch already exists: ${academic_session} - ${year_level} - ${department}`)
   const entry = { id: nextId(classStore), academic_session, year_level, department, division: division || null, status: 'Active', created_at: new Date().toISOString() }
   classStore = [...classStore, entry]
   persist(CLASSES_KEY, classStore)
@@ -84,7 +150,7 @@ export function createAcademicClass({ academic_session, year_level, department, 
   return entry
 }
 
-export function updateAcademicClass(id, updates, actorEmail = 'admin') {
+export function updateAcademicClass(id, updates, actorEmail = 'admin@itvertex.edu') {
   let updated = null
   classStore = classStore.map(c => { if (String(c.id) !== String(id)) return c; updated = { ...c, ...updates }; return updated })
   if (updated) { persist(CLASSES_KEY, classStore); addAuditLog({ actor: actorEmail, actorRole: 'admin', action: 'academic_class_updated', targetType: 'academic_class', targetId: id }) }
@@ -102,17 +168,18 @@ export function getStaffAssignments({ classId = null, staffEmail = null, status 
 }
 export function getAllStaffAssignments() { return [...assignmentStore] }
 export function getAuthorizedClassIds(staffEmail) {
+  if (!staffEmail) return []
   return assignmentStore.filter(a => a.status === 'Active' && a.staff_email.toLowerCase() === staffEmail.toLowerCase()).map(a => Number(a.class_id))
 }
 export function getActiveAssignmentsForClass(classId) {
   return assignmentStore.filter(a => a.status === 'Active' && String(a.class_id) === String(classId))
 }
 
-export function assignStaff({ staffEmail, staffName, classId, notes = null }, actorEmail = 'admin') {
+export function assignStaff({ staffEmail, staffName, classId, notes = null }, actorEmail = 'admin@itvertex.edu') {
   const existing = assignmentStore.find(a => a.status === 'Active' && a.staff_email.toLowerCase() === staffEmail.toLowerCase() && String(a.class_id) === String(classId))
-  if (existing) throw new Error(`${staffName} is already assigned to this academic group.`)
+  if (existing) throw new Error(`${staffName} is already assigned to this batch.`)
   const ac = getAcademicClassById(classId)
-  const groupLabel = ac ? classLabel(ac) : `Group #${classId}`
+  const groupLabel = ac ? classLabel(ac) : `Batch #${classId}`
   const entry = { id: nextId(assignmentStore), staff_email: staffEmail, staff_name: staffName, class_id: Number(classId), status: 'Active', assigned_by: actorEmail, assigned_at: new Date().toISOString(), revoked_at: null, revoked_by: null, notes: notes || null }
   assignmentStore = [...assignmentStore, entry]
   persist(ASSIGNMENTS_KEY, assignmentStore)
@@ -121,23 +188,40 @@ export function assignStaff({ staffEmail, staffName, classId, notes = null }, ac
   return entry
 }
 
-export function revokeStaffAssignment(assignmentId, actorEmail = 'admin') {
+export function revokeStaffAssignment(assignmentId, actorEmail = 'admin@itvertex.edu') {
   let revoked = null
   assignmentStore = assignmentStore.map(a => { if (String(a.id) !== String(assignmentId)) return a; revoked = { ...a, status: 'Revoked', revoked_at: new Date().toISOString(), revoked_by: actorEmail }; return revoked })
   if (revoked) {
     persist(ASSIGNMENTS_KEY, assignmentStore)
     const ac = getAcademicClassById(revoked.class_id)
-    const groupLabel = ac ? classLabel(ac) : `Group #${revoked.class_id}`
+    const groupLabel = ac ? classLabel(ac) : `Batch #${revoked.class_id}`
     addAuditLog({ actor: actorEmail, actorRole: 'admin', action: 'staff_assignment_revoked', targetType: 'staff_assignment', targetId: assignmentId, targetLabel: `${revoked.staff_name} <- ${groupLabel}`, details: { staffEmail: revoked.staff_email, classId: revoked.class_id } })
     if (isSupabaseConfigured() && supabase) { supabase.from('staff_assignments').update({ status: 'Revoked', revoked_at: revoked.revoked_at, revoked_by: actorEmail }).eq('id', assignmentId).then(({ error }) => { if (error) console.warn('revoke sync error:', error.message) }) }
   }
   return revoked
 }
 
-export function reassignStaff({ classId, newStaffEmail, newStaffName, notes = null }, actorEmail = 'admin') {
+export function reassignStaff({ classId, newStaffEmail, newStaffName, notes = null }, actorEmail = 'admin@itvertex.edu') {
   const activeForClass = assignmentStore.filter(a => a.status === 'Active' && String(a.class_id) === String(classId))
-  for (const a of activeForClass) { revokeStaffAssignment(a.id, actorEmail) }
-  return assignStaff({ staffEmail: newStaffEmail, staffName: newStaffName, classId, notes }, actorEmail)
+  for (const a of activeForClass) {
+    if (a.staff_email.toLowerCase() === newStaffEmail.toLowerCase()) {
+      throw new Error(`${newStaffName} already holds active access to this batch.`)
+    }
+  }
+  for (const a of activeForClass) {
+    revokeStaffAssignment(a.id, actorEmail)
+  }
+  const created = assignStaff({ staffEmail: newStaffEmail, staffName: newStaffName, classId, notes }, actorEmail)
+  addAuditLog({
+    actor: actorEmail,
+    actorRole: 'admin',
+    action: 'staff_access_switched',
+    targetType: 'academic_class',
+    targetId: String(classId),
+    targetLabel: `Batch #${classId} access switched to ${newStaffName}`,
+    details: { classId, previousStaff: activeForClass.map(a => a.staff_email), newStaffEmail },
+  })
+  return created
 }
 
 // CLASS MEMBERSHIPS
@@ -150,39 +234,66 @@ export function getClassMemberships({ classId = null, studentPrn = null, status 
   })
 }
 
-export function enrollStudent({ studentPrn, studentName, studentEmail = null, classId, notes = null }, actorEmail = 'admin') {
+export function enrollStudent({ studentPrn, studentName, studentEmail = null, classId, notes = null }, actorEmail = 'admin@itvertex.edu', actorRole = 'admin') {
   const existing = membershipStore.find(m => m.status === 'Active' && m.student_prn.toLowerCase() === studentPrn.toLowerCase() && String(m.class_id) === String(classId))
-  if (existing) throw new Error(`${studentName} is already enrolled in this academic group.`)
+  if (existing) throw new Error(`${studentName} is already enrolled in this batch.`)
   const ac = getAcademicClassById(classId)
-  const groupLabel = ac ? classLabel(ac) : `Group #${classId}`
+  const groupLabel = ac ? classLabel(ac) : `Batch #${classId}`
   const entry = { id: nextId(membershipStore), student_prn: studentPrn, student_name: studentName, student_email: studentEmail || null, class_id: Number(classId), status: 'Active', enrolled_by: actorEmail, enrolled_at: new Date().toISOString(), removed_at: null, removed_by: null, notes: notes || null }
   membershipStore = [...membershipStore, entry]
   persist(MEMBERSHIPS_KEY, membershipStore)
-  addAuditLog({ actor: actorEmail, action: 'student_enrolled', targetType: 'class_membership', targetId: entry.id, targetLabel: `${studentName} (${studentPrn}) -> ${groupLabel}`, details: { studentPrn, classId, groupLabel } })
+  addAuditLog({ actor: actorEmail, actorRole, action: 'student_enrolled', targetType: 'class_membership', targetId: entry.id, targetLabel: `${studentName} (${studentPrn}) -> ${groupLabel}`, details: { studentPrn, classId, groupLabel } })
   if (isSupabaseConfigured() && supabase) { supabase.from('class_memberships').insert([{ student_prn: studentPrn, student_name: studentName, student_email: studentEmail, class_id: Number(classId), enrolled_by: actorEmail, notes: notes || null }]).then(({ error }) => { if (error) console.warn('membership enroll sync error:', error.message) }) }
   return entry
 }
 
-export function removeStudentFromClass(membershipId, actorEmail = 'admin') {
+export function removeStudentFromClass(membershipId, actorEmail = 'admin@itvertex.edu', actorRole = 'admin') {
   let removed = null
   membershipStore = membershipStore.map(m => { if (String(m.id) !== String(membershipId)) return m; removed = { ...m, status: 'Removed', removed_at: new Date().toISOString(), removed_by: actorEmail }; return removed })
   if (removed) {
     persist(MEMBERSHIPS_KEY, membershipStore)
-    addAuditLog({ actor: actorEmail, action: 'student_removed_from_class', targetType: 'class_membership', targetId: membershipId, targetLabel: `${removed.student_name} removed from group #${removed.class_id}`, details: { studentPrn: removed.student_prn, classId: removed.class_id } })
+    addAuditLog({ actor: actorEmail, actorRole, action: 'student_removed_from_class', targetType: 'class_membership', targetId: membershipId, targetLabel: `${removed.student_name} removed from batch #${removed.class_id}`, details: { studentPrn: removed.student_prn, classId: removed.class_id } })
     if (isSupabaseConfigured() && supabase) { supabase.from('class_memberships').update({ status: 'Removed', removed_at: removed.removed_at, removed_by: actorEmail }).eq('id', membershipId).then(({ error }) => { if (error) console.warn('remove membership sync error:', error.message) }) }
   }
   return removed
 }
 
+export function removeStudentFromAllClasses(studentIdentifiers = [], actorEmail = 'admin@itvertex.edu') {
+  const ids = (Array.isArray(studentIdentifiers) ? studentIdentifiers : [studentIdentifiers])
+    .map(v => String(v || '').trim().toLowerCase())
+    .filter(Boolean)
+  if (!ids.length) return
+  let changed = false
+  membershipStore = membershipStore.map(m => {
+    if (m.status !== 'Active') return m
+    const prn = String(m.student_prn || '').toLowerCase()
+    const email = String(m.student_email || '').toLowerCase()
+    if (ids.includes(prn) || ids.includes(email)) {
+      changed = true
+      return { ...m, status: 'Removed', removed_at: new Date().toISOString(), removed_by: actorEmail }
+    }
+    return m
+  })
+  if (changed) persist(MEMBERSHIPS_KEY, membershipStore)
+}
+
 export function getStudentClasses(studentPrn) {
-  const active = membershipStore.filter(m => m.status === 'Active' && m.student_prn.toLowerCase() === studentPrn.toLowerCase())
+  if (!studentPrn) return []
+  const active = membershipStore.filter(m => m.status === 'Active' && m.student_prn.toLowerCase() === String(studentPrn).toLowerCase())
   return active.map(m => getAcademicClassById(m.class_id)).filter(Boolean)
 }
 
-export function isStaffAuthorizedForStudent(staffEmail, studentPrn) {
+export function isStaffAuthorizedForStudent(staffEmail, studentIdentifiers) {
   const authorizedClassIds = getAuthorizedClassIds(staffEmail)
   if (!authorizedClassIds.length) return false
-  const studentMemberships = membershipStore.filter(m => m.status === 'Active' && m.student_prn.toLowerCase() === studentPrn.toLowerCase())
+  const ids = (Array.isArray(studentIdentifiers) ? studentIdentifiers : [studentIdentifiers])
+    .map(v => String(v || '').trim().toLowerCase())
+    .filter(Boolean)
+  if (!ids.length) return false
+  const studentMemberships = membershipStore.filter(m =>
+    m.status === 'Active' &&
+    (ids.includes(String(m.student_prn || '').toLowerCase()) || ids.includes(String(m.student_email || '').toLowerCase()))
+  )
   return studentMemberships.some(m => authorizedClassIds.includes(Number(m.class_id)))
 }
 
@@ -192,32 +303,57 @@ export function getStudentsForStaff(staffEmail) {
   return membershipStore.filter(m => m.status === 'Active' && authorizedClassIds.includes(Number(m.class_id)))
 }
 
-// EXTRA STAFF (multi-staff support beyond the hardcoded single account)
-export function getExtraStaff() { return read(EXTRA_STAFF_KEY, []) }
+// STAFF ACCOUNTS MANAGEMENT
+export function getExtraStaff() { return [...staffStore] }
 
-export function addExtraStaff({ name, email, department = 'Information Technology', designation = 'Faculty' }, actorEmail = 'admin') {
-  const existing = getExtraStaff()
-  if (existing.find(s => s.email.toLowerCase() === email.toLowerCase())) throw new Error(`Staff member with email ${email} already exists.`)
-  const entry = { id: nextId(existing), name, email, department, designation, role: 'staff', status: 'Active', created_at: new Date().toISOString() }
-  persist(EXTRA_STAFF_KEY, [...existing, entry])
-  addAuditLog({ actor: actorEmail, actorRole: 'admin', action: 'staff_account_created', targetType: 'staff', targetId: entry.id, targetLabel: `${name} (${email})` })
+export function addExtraStaff({ name, email, password = 'Staff@2026', department = 'Information Technology', designation = 'Batch Coordinator' }, actorEmail = 'admin@itvertex.edu') {
+  const cleanEmail = String(email || '').trim().toLowerCase()
+  if (staffStore.find(s => s.email.toLowerCase() === cleanEmail)) {
+    throw new Error(`Staff member with email ${cleanEmail} already exists.`)
+  }
+  const entry = {
+    id: nextId(staffStore),
+    name: name.trim(),
+    email: cleanEmail,
+    password: password || 'Staff@2026',
+    department,
+    designation,
+    role: 'staff',
+    status: 'Active',
+    created_at: new Date().toISOString(),
+  }
+  staffStore = [...staffStore, entry]
+  persist(STAFF_ACCOUNTS_KEY, staffStore)
+  addAuditLog({ actor: actorEmail, actorRole: 'admin', action: 'staff_account_created', targetType: 'staff', targetId: entry.id, targetLabel: `${entry.name} (${cleanEmail})` })
   return entry
 }
 
-export function updateExtraStaff(id, updates, actorEmail = 'admin') {
-  const existing = getExtraStaff()
+export function updateExtraStaff(id, updates, actorEmail = 'admin@itvertex.edu') {
   let updated = null
-  const next = existing.map(s => { if (String(s.id) !== String(id)) return s; updated = { ...s, ...updates }; return updated })
-  persist(EXTRA_STAFF_KEY, next)
+  staffStore = staffStore.map(s => {
+    if (String(s.id) !== String(id)) return s
+    updated = { ...s, ...updates }
+    return updated
+  })
+  persist(STAFF_ACCOUNTS_KEY, staffStore)
   if (updated) addAuditLog({ actor: actorEmail, actorRole: 'admin', action: 'staff_account_updated', targetType: 'staff', targetId: id, targetLabel: updated.name })
   return updated
 }
 
-export function deactivateExtraStaff(id, actorEmail = 'admin') { return updateExtraStaff(id, { status: 'Inactive' }, actorEmail) }
+export function deactivateExtraStaff(id, actorEmail = 'admin@itvertex.edu') {
+  return updateExtraStaff(id, { status: 'Inactive' }, actorEmail)
+}
+
+export function activateExtraStaff(id, actorEmail = 'admin@itvertex.edu') {
+  return updateExtraStaff(id, { status: 'Active' }, actorEmail)
+}
 
 export function getAllStaffList() {
-  const extra = getExtraStaff()
-  const builtin = [{ id: 201, name: 'Prof. Faculty Coordinator', email: 'faculty@itpulse.edu', department: 'Information Technology', designation: 'Department Activity Coordinator', role: 'staff', status: 'Active' }]
-  const extraEmails = new Set(extra.map(s => s.email.toLowerCase()))
-  return [...builtin.filter(s => !extraEmails.has(s.email.toLowerCase())), ...extra]
+  return [...staffStore]
+}
+
+export function getStaffByEmail(email) {
+  if (!email) return null
+  const clean = String(email).trim().toLowerCase()
+  return staffStore.find(s => s.email.toLowerCase() === clean) ?? null
 }

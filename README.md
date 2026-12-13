@@ -66,12 +66,17 @@ npm run preview
 
 ---
 
-## 👥 Portals & Access
+## 👥 Trial Accounts (3 Roles)
 
-| Portal | Route | Access Method |
+| Portal | Route | Credentials |
 | :--- | :--- | :--- |
-| **Splash Screen** | `/` | Animated loading screen |
-| **Login** | `/login` | Role switcher (Student, Staff, Admin) |
-| **Student** | `/student/dashboard` | Search student name/Roll No (`C01`–`C68`) + PRN + Password |
-| **Staff** | `/staff/dashboard` | `faculty@itpulse.edu` / `staff@itpulse.edu` |
-| **Admin** | `/admin/dashboard` | `admin@itpulse.edu` |
+| **Student** | `/student/dashboard` | PRN: `112103060` (Roll `C60`) · Password: `Student@2026` |
+| **Staff** | `/staff/dashboard` | Email: `staff@itvertex.edu` · Password: `Staff@2026` |
+| **Admin** | `/admin/dashboard` | Email: `admin@itvertex.edu` · Password: `Admin@2026` |
+
+---
+
+## 🔐 Role Authorities & Certificate Visibility
+- **Certificate Visibility Rule:** Certificates are strictly hidden from everyone until approved (`Verified`) by the designated approving authority (Batch Staff for student submissions; Admin for staff submissions).
+- **Staff Authorities:** Approve/reject student certificates against verification criteria, ban/unban/delete/add students in their assigned batch, and submit certificates for Admin approval.
+- **Admin Authorities:** Allot staff to batches and switch batch access between staff members, directly delete any certificate or student, and approve/reject staff-submitted certificates.

@@ -1,9 +1,9 @@
 import { useEffect } from 'react'
-import { Award, CheckCircle2, Clock3, Download, FileCheck, FileUp, ShieldCheck, X, XCircle } from 'lucide-react'
+import { Award, CheckCircle2, Clock3, Download, FileCheck, FileUp, Lock, ShieldCheck, X, XCircle } from 'lucide-react'
 import Button from '../ui/Button.jsx'
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll.js'
 
-export default function CertificateModal({ open, onClose, activity }) {
+export default function CertificateModal({ open, onClose, activity, allowUnapprovedReview = false }) {
   const isVisible = Boolean(open && activity)
   useLockBodyScroll(isVisible)
 
@@ -36,6 +36,12 @@ export default function CertificateModal({ open, onClose, activity }) {
   const hasUploadedFile = Boolean(certData)
   const isImage = certData.startsWith('data:image/')
   const isPdf = certData.startsWith('data:application/pdf')
+  const isUnlocked = status === 'Verified' || allowUnapprovedReview
+  const authorityLabel =
+    String(activity.submitter_role || '').toLowerCase() === 'staff' ||
+    String(activity.approval_authority || '').toLowerCase() === 'admin'
+      ? 'Administrator'
+      : 'Batch Staff Coordinator'
 
   function handleDownload() {
     // If an actual file was uploaded, download it directly
@@ -145,6 +151,26 @@ export default function CertificateModal({ open, onClose, activity }) {
         </div>
 
         <div className="p-4 sm:p-8">
+          {!isUnlocked ? (
+            <div className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 p-8 text-center">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
+                <Lock size={22} />
+              </span>
+              <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-slate-100">
+                Certificate Locked Until Approved
+              </h3>
+              <p className="mt-2 mx-auto max-w-md text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
+                This certificate is currently <strong>{status}</strong> and is hidden until approved by the{' '}
+                <strong>{authorityLabel}</strong>.
+              </p>
+              <div className="mt-6 flex justify-center">
+                <Button variant="secondary" onClick={onClose}>
+                  Close
+                </Button>
+              </div>
+            </div>
+          ) : (
+          <>
           {/* ── Uploaded Certificate (actual file from student) ── */}
           {hasUploadedFile ? (
             <div className="mb-6">
@@ -302,6 +328,8 @@ export default function CertificateModal({ open, onClose, activity }) {
               </Button>
             </div>
           </div>
+          </>
+          )}
         </div>
       </div>
     </div>

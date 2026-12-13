@@ -1,25 +1,30 @@
 ﻿import { useMemo, useState } from 'react'
-import { BookOpen, ChevronRight, Search, UserCheck, Users, X } from 'lucide-react'
+import { Ban, BookOpen, CheckCircle2, ChevronRight, Search, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import {
-  getStaffAssignments, getAcademicClassById, getClassMemberships,
-  enrollStudent, removeStudentFromClass,
+  addAuditLog,
+  enrollStudent,
+  getAcademicClassById,
+  getClassMemberships,
+  getStaffAssignments,
+  removeStudentFromAllClasses,
+  removeStudentFromClass,
 } from '../../services/academicService.js'
-import { getStudents } from '../../services/studentService.js'
+import {
+  banStudent,
+  getDepartments,
+  getStudentById,
+  getStudents,
+  removeStudent,
+  saveStudent,
+  unbanStudent,
+} from '../../services/studentService.js'
+import { deleteActivitiesByStudent } from '../../services/activityService.js'
 
 function classLabel(c) {
   return `${c.academic_session} - ${c.year_level} - ${c.department}${c.division ? ` (${c.division})` : ''}`
-}
-
-function UserPlus({ size }) {
-  return (
-    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" />
-      <line x1="19" x2="19" y1="8" y2="14" /><line x1="22" x2="16" y1="11" y2="11" />
-    </svg>
-  )
 }
 
 export default function MyGroups() {
@@ -27,21 +32,53 @@ export default function MyGroups() {
   const staffEmail = currentUser?.email || ''
 
   const assignments = getStaffAssignments({ staffEmail, status: 'Active' })
-  const myClasses = assignments.map(a => getAcademicClassById(a.class_id)).filter(Boolean)
+  const myClasses = assignments.map((a) => getAcademicClassById(a.class_id)).filter(Boolean)
 
-  const [selectedClass, setSelectedClass] = useState(null)
-  const [memberships, setMemberships] = useState([])
-  const [enrollOpen, setEnrollOpen] = useState(false)
-  const [removeOpen, setRemoveOpen] = useState(false)
-  const [selectedMembership, setSelectedMembership] = useState(null)
+  const [selectedClass, setSelectedClass] = useState(() => myClasses[0] || null)
+  const [memberships, setMemberships] = useState(() =>
+    myClasses[0] ? getClassMemberships({ classId: myClasses[0].id, status: 'Active' }) : []
+  )
+  const [studentsTick, setStudentsTick] = useState(0)
+
+  const [addOpen, setAddOpen] = useState(false)
+  const [addMode, setAddMode] = useState('create') // 'create' | 'existing'
+  const [newStudent, setNewStudent] = useState({
+    name: '',
+    roll_no: '',
+    prn: '',
+    email: '',
+    password: 'Student@2026',
+    year: '2nd Year',
+    department: 'Information Technology',
+  })
+
   const [enrollSearch, setEnrollSearch] = useState('')
   const [enrollSelected, setEnrollSelected] = useState(null)
+
+  const [banTarget, setBanTarget] = useState(null)
+  const [banReason, setBanReason] = useState('')
+  const [deleteTarget, setDeleteTarget] = useState(null)
   const [formError, setFormError] = useState('')
   const [notice, setNotice] = useState('')
 
-  const allStudents = getStudents()
+  const allStudents = useMemo(() => {
+    void studentsTick
+    return getStudents()
+  }, [studentsTick])
 
-  function showNotice(msg) { setNotice(msg); window.setTimeout(() => setNotice(''), 4000) }
+  const departments = getDepartments()
+
+  function showNotice(msg) {
+    setNotice(msg)
+    window.setTimeout(() => setNotice(''), 4500)
+  }
+
+  function refreshGroup(targetClass = selectedClass) {
+    setStudentsTick((t) => t + 1)
+    if (targetClass) {
+      setMemberships(getClassMemberships({ classId: targetClass.id, status: 'Active' }))
+    }
+  }
 
   function selectClass(c) {
     setSelectedClass(c)
@@ -50,67 +87,219 @@ export default function MyGroups() {
 
   const enrollSuggestions = useMemo(() => {
     const q = enrollSearch.trim().toLowerCase()
-    if (!q) return []
-    const enrolled = new Set(memberships.map(m => m.student_prn.toLowerCase()))
-    return allStudents.filter(s => {
-      const prn = String(s.prn || s.default_prn || '').toLowerCase()
-      return `${s.name} ${s.email} ${prn} ${s.roll_no}`.toLowerCase().includes(q) && !enrolled.has(prn)
-    }).slice(0, 8)
+    const enrolled = new Set(memberships.map((m) => String(m.student_prn || '').toLowerCase()))
+    return allStudents
+      .filter((s) => {
+        const prn = String(s.prn || s.default_prn || '').toLowerCase()
+        if (enrolled.has(prn)) return false
+        if (!q) return true
+        return `${s.name} ${s.email} ${prn} ${s.roll_no}`.toLowerCase().includes(q)
+      })
+      .slice(0, 8)
   }, [enrollSearch, memberships, allStudents])
 
-  function handleEnroll(e) {
-    e.preventDefault(); setFormError('')
-    if (!enrollSelected) { setFormError('Please search and select a student.'); return }
+  function handleCreateAndAddStudent(e) {
+    e.preventDefault()
+    setFormError('')
+    if (!selectedClass) return
+    const name = newStudent.name.trim()
+    const rollNo = newStudent.roll_no.trim().toUpperCase()
+    const prn = newStudent.prn.trim().toUpperCase()
+    const email = newStudent.email.trim().toLowerCase()
+    const password = newStudent.password.trim() || 'Student@2026'
+
+    if (!name || !rollNo || !prn || !email) {
+      setFormError('Name, Roll No, PRN, and Email are all required.')
+      return
+    }
+    if (getStudentById(prn) || getStudentById(rollNo) || getStudentById(email)) {
+      setFormError('A student with this PRN, Roll No, or Email already exists. Use "Enroll Existing" instead.')
+      return
+    }
+
+    try {
+      const created = saveStudent({
+        name,
+        roll_no: rollNo,
+        prn,
+        default_prn: prn,
+        email,
+        password,
+        year: newStudent.year,
+        department: newStudent.department,
+        status: 'Active',
+      })
+      enrollStudent(
+        {
+          studentPrn: created.prn,
+          studentName: created.name,
+          studentEmail: created.email,
+          classId: selectedClass.id,
+        },
+        staffEmail,
+        'staff'
+      )
+      addAuditLog({
+        actor: staffEmail,
+        actorRole: 'staff',
+        action: 'staff_added_student',
+        targetType: 'student',
+        targetId: created.prn,
+        targetLabel: `${created.name} (${created.prn}) added to ${classLabel(selectedClass)}`,
+      })
+      refreshGroup(selectedClass)
+      setAddOpen(false)
+      setNewStudent({
+        name: '',
+        roll_no: '',
+        prn: '',
+        email: '',
+        password: 'Student@2026',
+        year: '2nd Year',
+        department: 'Information Technology',
+      })
+      showNotice(`Student "${created.name}" (${created.prn}) created and added to batch.`)
+    } catch (err) {
+      setFormError(err.message || 'Could not add student.')
+    }
+  }
+
+  function handleEnrollExisting(e) {
+    e.preventDefault()
+    setFormError('')
+    if (!enrollSelected) {
+      setFormError('Please select a student.')
+      return
+    }
     if (!selectedClass) return
     try {
       const prn = String(enrollSelected.prn || enrollSelected.default_prn || enrollSelected.roll_no || '')
-      enrollStudent({ studentPrn: prn, studentName: enrollSelected.name, studentEmail: enrollSelected.email, classId: selectedClass.id }, staffEmail)
-      setMemberships(getClassMemberships({ classId: selectedClass.id, status: 'Active' }))
-      setEnrollOpen(false); setEnrollSearch(''); setEnrollSelected(null)
-      showNotice(`${enrollSelected.name} enrolled successfully.`)
-    } catch (err) { setFormError(err.message) }
+      enrollStudent(
+        {
+          studentPrn: prn,
+          studentName: enrollSelected.name,
+          studentEmail: enrollSelected.email,
+          classId: selectedClass.id,
+        },
+        staffEmail,
+        'staff'
+      )
+      refreshGroup(selectedClass)
+      setAddOpen(false)
+      setEnrollSearch('')
+      setEnrollSelected(null)
+      showNotice(`${enrollSelected.name} enrolled in batch successfully.`)
+    } catch (err) {
+      setFormError(err.message)
+    }
   }
 
-  function handleRemove() {
-    if (!selectedMembership) return
-    try {
-      removeStudentFromClass(selectedMembership.id, staffEmail)
-      setMemberships(getClassMemberships({ classId: selectedClass.id, status: 'Active' }))
-      setRemoveOpen(false)
-      showNotice(`${selectedMembership.student_name} removed from this group.`)
-    } catch (err) { showNotice(err.message) }
+  function handleConfirmBan() {
+    if (!banTarget) return
+    const isBanned = banTarget.studentStatus === 'Banned'
+    if (isBanned) {
+      unbanStudent(banTarget.student_prn)
+      addAuditLog({
+        actor: staffEmail,
+        actorRole: 'staff',
+        action: 'student_unbanned',
+        targetType: 'student',
+        targetId: banTarget.student_prn,
+        targetLabel: `${banTarget.student_name} (${banTarget.student_prn}) unbanned`,
+      })
+      showNotice(`${banTarget.student_name} has been unbanned and can log in again.`)
+    } else {
+      banStudent(banTarget.student_prn, banReason || 'Banned by batch coordinator')
+      addAuditLog({
+        actor: staffEmail,
+        actorRole: 'staff',
+        action: 'student_banned',
+        targetType: 'student',
+        targetId: banTarget.student_prn,
+        targetLabel: `${banTarget.student_name} (${banTarget.student_prn}) banned`,
+        details: { reason: banReason || null },
+      })
+      showNotice(`${banTarget.student_name} has been banned from the portal.`)
+    }
+    setBanTarget(null)
+    setBanReason('')
+    refreshGroup()
   }
 
-  const inputClass = 'mt-1 h-11 w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
-  const labelClass = 'block text-sm font-medium text-slate-700 dark:text-slate-300'
+  function handleConfirmDelete(deleteCompletely) {
+    if (!deleteTarget) return
+    if (deleteCompletely) {
+      removeStudent(deleteTarget.student_prn)
+      removeStudentFromAllClasses([deleteTarget.student_prn, deleteTarget.student_email], staffEmail)
+      deleteActivitiesByStudent([deleteTarget.student_prn, deleteTarget.student_email])
+      addAuditLog({
+        actor: staffEmail,
+        actorRole: 'staff',
+        action: 'student_deleted_by_staff',
+        targetType: 'student',
+        targetId: deleteTarget.student_prn,
+        targetLabel: `${deleteTarget.student_name} (${deleteTarget.student_prn}) deleted from batch & portal`,
+      })
+      showNotice(`${deleteTarget.student_name} was deleted from your batch and the portal.`)
+    } else {
+      removeStudentFromClass(deleteTarget.id, staffEmail, 'staff')
+      showNotice(`${deleteTarget.student_name} removed from this batch.`)
+    }
+    setDeleteTarget(null)
+    refreshGroup()
+  }
+
+  const inputClass = 'mt-1 h-10 w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500'
+  const labelClass = 'block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300'
 
   return (
-    <StaffLayout title="My Academic Groups">
+    <StaffLayout title="My Batch & Students">
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">My Academic Groups</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Groups you are currently authorized to manage</p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">My Batch &amp; Student Control</h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Add, ban, unban, or delete students in your assigned batches.
+          </p>
         </div>
 
-        {notice && <div role="status" className="rounded-2xl p-4 text-sm font-semibold border bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">{notice}</div>}
+        {notice && (
+          <div role="status" className="flex items-center justify-between rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+            <span>{notice}</span>
+            <button type="button" onClick={() => setNotice('')}><X size={16} /></button>
+          </div>
+        )}
 
         {myClasses.length === 0 ? (
           <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-12 text-center">
             <BookOpen className="mx-auto mb-3 text-slate-300" size={40} />
-            <h3 className="font-semibold text-slate-700 dark:text-slate-300">No group assignments</h3>
-            <p className="mt-1 text-sm text-slate-400">You haven't been assigned to any academic groups yet. Contact the admin.</p>
+            <h3 className="font-semibold text-slate-700 dark:text-slate-300">No batch assignments</h3>
+            <p className="mt-1 text-sm text-slate-400">
+              You do not currently have access to any batch. Contact the Administrator to allot a batch.
+            </p>
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-5">
-            {/* Group List */}
+            {/* Assigned Batches List */}
             <div className="lg:col-span-2 space-y-3">
-              {myClasses.map(c => (
-                <button key={c.id} type="button" onClick={() => selectClass(c)}
-                  className={`w-full rounded-2xl border p-4 text-left transition ${selectedClass?.id === c.id ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:border-indigo-200'}`}>
+              {myClasses.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => selectClass(c)}
+                  className={`w-full rounded-2xl border p-4 text-left transition ${
+                    selectedClass?.id === c.id
+                      ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20'
+                      : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:border-indigo-200'
+                  }`}
+                >
                   <div className="flex items-center justify-between">
                     <div>
-                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{c.year_level} — {c.department}</p>
-                      <p className="text-xs text-slate-400">{c.academic_session}{c.division ? ` · Div ${c.division}` : ''}</p>
+                      <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                        {c.year_level} — {c.department}
+                      </p>
+                      <p className="text-xs text-slate-400">
+                        {c.academic_session}{c.division ? ` · Div ${c.division}` : ''}
+                      </p>
                     </div>
                     <ChevronRight size={14} className="text-slate-400" />
                   </div>
@@ -118,42 +307,94 @@ export default function MyGroups() {
               ))}
             </div>
 
-            {/* Group Detail */}
+            {/* Batch Student Controls */}
             <div className="lg:col-span-3">
               {!selectedClass ? (
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-12 text-center">
                   <BookOpen className="mx-auto mb-3 text-slate-300" size={40} />
-                  <p className="text-slate-500 dark:text-slate-400">Select a group to manage students</p>
+                  <p className="text-slate-500 dark:text-slate-400">Select a batch to manage students</p>
                 </div>
               ) : (
                 <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5 space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="font-bold text-slate-900 dark:text-slate-100">{classLabel(selectedClass)}</h2>
-                      <p className="text-sm text-slate-400">{memberships.length} students enrolled</p>
+                      <p className="text-sm text-slate-400">{memberships.length} student{memberships.length === 1 ? '' : 's'} in batch</p>
                     </div>
-                    <button id="btn-enroll-student" type="button" onClick={() => { setEnrollSearch(''); setEnrollSelected(null); setFormError(''); setEnrollOpen(true) }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100">
-                      <UserPlus size={13} /> Enroll Student
+                    <button
+                      id="btn-add-batch-student"
+                      type="button"
+                      onClick={() => {
+                        setFormError('')
+                        setAddMode('create')
+                        setEnrollSearch('')
+                        setEnrollSelected(null)
+                        setAddOpen(true)
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition"
+                    >
+                      <UserPlus size={14} /> Add Student to Batch
                     </button>
                   </div>
 
                   {memberships.length === 0 ? (
-                    <p className="text-sm text-slate-400 text-center py-6">No students enrolled yet.</p>
+                    <p className="text-sm text-slate-400 text-center py-6">No students in this batch yet.</p>
                   ) : (
-                    <div className="space-y-2">
-                      {memberships.map(m => (
-                        <div key={m.id} className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-700/40 px-4 py-2.5">
-                          <div>
-                            <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{m.student_name}</p>
-                            <p className="text-xs text-slate-400">{m.student_prn} · {m.student_email}</p>
+                    <div className="space-y-2.5">
+                      {memberships.map((m) => {
+                        const studentObj = getStudentById(m.student_prn)
+                        const studentStatus = studentObj?.status || 'Active'
+                        const isBanned = studentStatus === 'Banned'
+                        return (
+                          <div key={m.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 px-4 py-3">
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <p className="text-sm font-bold text-slate-800 dark:text-slate-100">{m.student_name}</p>
+                                <span
+                                  className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
+                                    isBanned
+                                      ? 'bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300'
+                                      : 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300'
+                                  }`}
+                                >
+                                  {studentStatus}
+                                </span>
+                              </div>
+                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                                PRN: {m.student_prn} &bull; {m.student_email}
+                              </p>
+                              {isBanned && studentObj?.ban_reason && (
+                                <p className="text-[11px] text-rose-500 mt-0.5">Reason: {studentObj.ban_reason}</p>
+                              )}
+                            </div>
+
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setBanTarget({ ...m, studentStatus })
+                                  setBanReason('')
+                                }}
+                                className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition ${
+                                  isBanned
+                                    ? 'border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100'
+                                    : 'border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 text-amber-700 dark:text-amber-300 hover:bg-amber-100'
+                                }`}
+                              >
+                                {isBanned ? <><ShieldCheck size={12} /> Unban</> : <><Ban size={12} /> Ban</>}
+                              </button>
+
+                              <button
+                                type="button"
+                                onClick={() => setDeleteTarget(m)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-900/30 px-2.5 py-1.5 text-xs font-semibold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition"
+                              >
+                                <Trash2 size={12} /> Delete
+                              </button>
+                            </div>
                           </div>
-                          <button type="button" onClick={() => { setSelectedMembership(m); setRemoveOpen(true) }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50">
-                            <X size={11} /> Remove
-                          </button>
-                        </div>
-                      ))}
+                        )
+                      })}
                     </div>
                   )}
                 </div>
@@ -163,52 +404,214 @@ export default function MyGroups() {
         )}
       </div>
 
-      {/* Enroll Modal */}
-      <Modal open={enrollOpen} onClose={() => setEnrollOpen(false)} title="Enroll Student">
-        <form id="form-enroll-student" onSubmit={handleEnroll} className="space-y-4 p-4">
-          {formError && <p className="rounded-xl bg-rose-50 dark:bg-rose-900/20 p-3 text-sm text-rose-700 dark:text-rose-300">{formError}</p>}
-          <div>
-            <label className={labelClass}>Search Student</label>
-            <div className="relative">
-              <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
-              <input type="text" placeholder="Name, PRN, email, roll no…" value={enrollSearch} onChange={e => { setEnrollSearch(e.target.value); setEnrollSelected(null) }} className={`${inputClass} pl-9`} />
-            </div>
-            {enrollSuggestions.length > 0 && (
-              <div className="mt-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 overflow-hidden">
-                {enrollSuggestions.map(s => (
-                  <button key={s.roll_no} type="button" onClick={() => { setEnrollSelected(s); setEnrollSearch(s.name) }}
-                    className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-indigo-50 dark:hover:bg-indigo-900/20 border-b border-slate-100 dark:border-slate-700 last:border-0">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-indigo-100 dark:bg-indigo-900/40 text-xs font-bold text-indigo-700">
-                      {s.name.trim().split(/\s+/).slice(0, 2).map(p => p[0] || '').join('').toUpperCase()}
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{s.name}</p>
-                      <p className="text-xs text-slate-400">{s.prn || s.default_prn} · {s.roll_no}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
-            {enrollSelected && (
-              <div className="mt-2 rounded-xl bg-emerald-50 dark:bg-emerald-900/20 p-3 text-sm text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
-                Selected: <strong>{enrollSelected.name}</strong>
-              </div>
-            )}
+      {/* Add / Enroll Student Modal */}
+      <Modal open={addOpen} onClose={() => setAddOpen(false)} title="Add Student to Batch">
+        <div className="space-y-4">
+          <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 dark:bg-slate-800 p-1">
+            <button
+              type="button"
+              onClick={() => { setAddMode('create'); setFormError('') }}
+              className={`rounded-lg py-1.5 text-xs font-bold transition ${addMode === 'create' ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-white shadow-xs' : 'text-slate-500'}`}
+            >
+              Create New Student
+            </button>
+            <button
+              type="button"
+              onClick={() => { setAddMode('existing'); setFormError('') }}
+              className={`rounded-lg py-1.5 text-xs font-bold transition ${addMode === 'existing' ? 'bg-white dark:bg-slate-700 text-indigo-700 dark:text-white shadow-xs' : 'text-slate-500'}`}
+            >
+              Enroll Existing Student
+            </button>
           </div>
-          <div className="flex justify-end gap-3 pt-2">
-            <button type="button" onClick={() => setEnrollOpen(false)} className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
-            <button type="submit" id="btn-confirm-enroll" className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">Enroll</button>
-          </div>
-        </form>
+
+          {formError && (
+            <p className="rounded-xl bg-rose-50 dark:bg-rose-900/20 p-3 text-xs font-semibold text-rose-700 dark:text-rose-300">
+              {formError}
+            </p>
+          )}
+
+          {addMode === 'create' ? (
+            <form onSubmit={handleCreateAndAddStudent} className="space-y-3">
+              <div>
+                <label className={labelClass}>Full Name *</label>
+                <input
+                  required
+                  value={newStudent.name}
+                  onChange={(e) => setNewStudent((s) => ({ ...s, name: e.target.value }))}
+                  placeholder="e.g. Priya Sharma"
+                  className={inputClass}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelClass}>Roll No *</label>
+                  <input
+                    required
+                    value={newStudent.roll_no}
+                    onChange={(e) => setNewStudent((s) => ({ ...s, roll_no: e.target.value }))}
+                    placeholder="e.g. C61"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>PRN *</label>
+                  <input
+                    required
+                    value={newStudent.prn}
+                    onChange={(e) => setNewStudent((s) => ({ ...s, prn: e.target.value }))}
+                    placeholder="e.g. 112103061"
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelClass}>Email *</label>
+                  <input
+                    type="email"
+                    required
+                    value={newStudent.email}
+                    onChange={(e) => setNewStudent((s) => ({ ...s, email: e.target.value }))}
+                    placeholder="student2@itvertex.edu"
+                    className={inputClass}
+                  />
+                </div>
+                <div>
+                  <label className={labelClass}>Password *</label>
+                  <input
+                    type="text"
+                    required
+                    value={newStudent.password}
+                    onChange={(e) => setNewStudent((s) => ({ ...s, password: e.target.value }))}
+                    className={inputClass}
+                  />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className={labelClass}>Year</label>
+                  <select
+                    value={newStudent.year}
+                    onChange={(e) => setNewStudent((s) => ({ ...s, year: e.target.value }))}
+                    className={inputClass}
+                  >
+                    {['1st Year', '2nd Year', '3rd Year', '4th Year'].map((yr) => (
+                      <option key={yr} value={yr}>{yr}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className={labelClass}>Department</label>
+                  <select
+                    value={newStudent.department}
+                    onChange={(e) => setNewStudent((s) => ({ ...s, department: e.target.value }))}
+                    className={inputClass}
+                  >
+                    {departments.map((d) => (
+                      <option key={d} value={d}>{d}</option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setAddOpen(false)} className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+                <button type="submit" className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">Create &amp; Add</button>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleEnrollExisting} className="space-y-4">
+              <div>
+                <label className={labelClass}>Search Unenrolled Student</label>
+                <div className="relative">
+                  <Search size={14} className="absolute left-3 top-3.5 text-slate-400" />
+                  <input
+                    type="text"
+                    placeholder="Name, PRN, email, roll no…"
+                    value={enrollSearch}
+                    onChange={(e) => { setEnrollSearch(e.target.value); setEnrollSelected(null) }}
+                    className={`${inputClass} pl-9`}
+                  />
+                </div>
+                {enrollSuggestions.length > 0 && (
+                  <div className="mt-2 rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 overflow-hidden">
+                    {enrollSuggestions.map((s) => (
+                      <button
+                        key={s.roll_no}
+                        type="button"
+                        onClick={() => { setEnrollSelected(s); setEnrollSearch(s.name) }}
+                        className="w-full flex items-center justify-between px-4 py-2.5 text-left hover:bg-indigo-50 dark:hover:bg-indigo-900/20 border-b border-slate-100 dark:border-slate-700 last:border-0"
+                      >
+                        <span className="text-sm font-medium text-slate-800 dark:text-slate-200">{s.name}</span>
+                        <span className="text-xs font-mono text-slate-400">{s.prn || s.default_prn}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+                {enrollSelected && (
+                  <p className="mt-2 text-xs font-semibold text-emerald-600">
+                    <CheckCircle2 size={13} className="inline mr-1" /> Selected: {enrollSelected.name}
+                  </p>
+                )}
+              </div>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => setAddOpen(false)} className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+                <button type="submit" className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">Enroll</button>
+              </div>
+            </form>
+          )}
+        </div>
       </Modal>
 
-      {/* Remove Modal */}
-      <Modal open={removeOpen} onClose={() => setRemoveOpen(false)} title="Remove Student">
-        <div className="space-y-4 p-4">
-          <p className="text-sm text-slate-600 dark:text-slate-400">Remove <strong>{selectedMembership?.student_name}</strong> from this group? Their activity history is preserved.</p>
-          <div className="flex justify-end gap-3">
-            <button type="button" onClick={() => setRemoveOpen(false)} className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
-            <button type="button" id="btn-confirm-remove" onClick={handleRemove} className="rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700">Remove</button>
+      {/* Ban / Unban Modal */}
+      <Modal
+        open={Boolean(banTarget)}
+        onClose={() => setBanTarget(null)}
+        title={banTarget?.studentStatus === 'Banned' ? 'Unban Student' : 'Ban Student'}
+      >
+        <div className="space-y-4">
+          {banTarget?.studentStatus === 'Banned' ? (
+            <p className="text-sm text-slate-600 dark:text-slate-300">
+              Unban <strong>{banTarget?.student_name}</strong> ({banTarget?.student_prn})? They will be able to sign in again.
+            </p>
+          ) : (
+            <>
+              <p className="text-sm text-slate-600 dark:text-slate-300">
+                Ban <strong>{banTarget?.student_name}</strong> ({banTarget?.student_prn})? Banned students cannot log in or submit new certificates.
+              </p>
+              <div>
+                <label className={labelClass}>Ban Reason (optional)</label>
+                <input
+                  value={banReason}
+                  onChange={(e) => setBanReason(e.target.value)}
+                  placeholder="e.g. Invalid certificate submission"
+                  className={inputClass}
+                />
+              </div>
+            </>
+          )}
+          <div className="flex justify-end gap-2">
+            <button type="button" onClick={() => setBanTarget(null)} className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+            <button
+              type="button"
+              onClick={handleConfirmBan}
+              className={`rounded-xl px-4 py-2 text-xs font-bold text-white ${banTarget?.studentStatus === 'Banned' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-amber-600 hover:bg-amber-700'}`}
+            >
+              {banTarget?.studentStatus === 'Banned' ? 'Confirm Unban' : 'Confirm Ban'}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Delete Student Modal */}
+      <Modal open={Boolean(deleteTarget)} onClose={() => setDeleteTarget(null)} title="Delete Student from Batch">
+        <div className="space-y-4">
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Choose whether to remove <strong>{deleteTarget?.student_name}</strong> only from this batch, or permanently delete their student account from the portal.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2">
+            <button type="button" onClick={() => setDeleteTarget(null)} className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+            <button type="button" onClick={() => handleConfirmDelete(false)} className="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700">Remove from Batch</button>
+            <button type="button" onClick={() => handleConfirmDelete(true)} className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700">Delete Student</button>
           </div>
         </div>
       </Modal>

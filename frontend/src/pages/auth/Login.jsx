@@ -1,15 +1,14 @@
 import { useMemo, useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import {
-  ArrowRight, Award, BarChart3, CheckCircle, Eye, EyeOff, GraduationCap,
-  Hash, Lock, LoaderCircle, Mail, Moon, Plus, Search, ShieldCheck, Sun, Trophy, UserCheck, UserCog, Building2,
+  BarChart3, CheckCircle, Eye, EyeOff, GraduationCap,
+  Hash, Lock, LoaderCircle, Mail, Moon, Search, ShieldCheck, Sun, Trophy, Building2,
 } from 'lucide-react'
 import ITPulseLogo from '../../components/layout/ITPulseLogo.jsx'
-import Modal from '../../components/ui/Modal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll.js'
-import { getDepartments, getStudents, saveStudent, searchStudents } from '../../services/studentService.js'
+import { getStudents, searchStudents } from '../../services/studentService.js'
 import './Login.css'
 
 const roles = [
@@ -45,20 +44,10 @@ export default function Login() {
   const [errors, setErrors] = useState({})
   const [notice, setNotice] = useState('')
   const [helpOpen, setHelpOpen] = useState(false)
-  // Registration modal state
-  const [registerOpen, setRegisterOpen] = useState(false)
 
-  useLockBodyScroll(Boolean(helpOpen || registerOpen))
-  const [regName, setRegName] = useState('')
-  const [regRoll, setRegRoll] = useState('')
-  const [regDept, setRegDept] = useState('Information Technology')
-  const [regYear, setRegYear] = useState('1st Year')
-  const [regEmail, setRegEmail] = useState('')
-  const [regPhone, setRegPhone] = useState('')
-  const [regError, setRegError] = useState('')
+  useLockBodyScroll(Boolean(helpOpen))
 
   const allStudents = useMemo(() => getStudents(), [])
-  const departments = getDepartments()
 
   // Search recommendations for student selection
   const recommendations = useMemo(() => {
@@ -89,11 +78,11 @@ export default function Login() {
     setSelectedStudent(person)
     setStudentPickerOpen(false)
     setSearchQuery('')
-    const effectivePrn = person.prn || person.default_prn || `PRN2024IT${String(person.roll_no).replace(/\D/g, '').padStart(3, '0')}`
+    const effectivePrn = person.prn || person.default_prn || person.roll_no
     setPrn(effectivePrn)
-    const autoEmail = person.email || `${String(person.prn || person.roll_no || 'student').toLowerCase()}@itpulse.edu`
+    const autoEmail = person.email || `${String(person.prn || person.roll_no || 'student').toLowerCase()}@itvertex.edu`
     setEmail(autoEmail)
-    setPassword(person.password || `Pass@${String(person.roll_no).replace(/\D/g, '').padStart(2, '0')}`)
+    setPassword(person.password || 'Student@2026')
     setErrors({})
   }
 
@@ -113,38 +102,39 @@ export default function Login() {
       if (match) {
         setSelectedStudent(match)
         if (!password) {
-          setPassword(match.password || `Pass@${String(match.roll_no).replace(/\D/g, '').padStart(2, '0')}`)
+          setPassword(match.password || 'Student@2026')
         }
       }
     }
   }
 
-  // 1-Click Auto Fill Demo Accounts
+  // 1-Click Auto Fill Trial Accounts (1 Student, 1 Staff, 1 Admin)
   function autoFillDemo(type) {
     setErrors({})
     setNotice('')
     if (type === 'student') {
       setRole('student')
-      const anurag = allStudents.find((s) => String(s.roll_no).toUpperCase() === 'C60') || {
+      const trialStudent = allStudents[0] || {
         roll_no: 'C60',
-        name: 'Sutar Anurag Dhanyakumar',
-        email: 'c60@itpulse.edu',
-        password: 'Pass@60',
-        default_prn: 'PRN2024IT060',
+        name: 'Anurag Sutar',
+        email: 'student@itvertex.edu',
+        password: 'Student@2026',
+        prn: '112103060',
+        default_prn: '112103060',
       }
-      setSelectedStudent(anurag)
-      setPrn('112103060')
-      setPassword('Pass@60')
+      setSelectedStudent(trialStudent)
+      setPrn(trialStudent.prn || '112103060')
+      setPassword(trialStudent.password || 'Student@2026')
     } else if (type === 'staff') {
       setRole('staff')
       setSelectedStudent(null)
-      setEmail('faculty@itpulse.edu')
-      setPassword('Teacher@IT2026!')
+      setEmail('staff@itvertex.edu')
+      setPassword('Staff@2026')
     } else if (type === 'admin') {
       setRole('admin')
       setSelectedStudent(null)
-      setEmail('admin@itpulse.edu')
-      setPassword('Admin@IT2026!')
+      setEmail('admin@itvertex.edu')
+      setPassword('Admin@2026')
     }
   }
 
@@ -202,7 +192,7 @@ export default function Login() {
         if (effectiveStudent) {
           setSelectedStudent(effectiveStudent)
         } else {
-          nextErrors.student = 'No student record found matching this PRN. Search or register your profile below.'
+          nextErrors.student = 'No student record found matching this PRN. Contact your batch staff coordinator.'
         }
       }
 
@@ -224,32 +214,6 @@ export default function Login() {
     if (Object.keys(nextErrors).length) return
 
     executeLogin(effectiveStudent)
-  }
-
-  function handleRegisterStudent(e) {
-    e.preventDefault()
-    if (!regName.trim() || !regRoll.trim() || !regEmail.trim()) {
-      setRegError('Please provide your name, roll number, and email address.')
-      return
-    }
-
-    const created = saveStudent({
-      name: regName.trim(),
-      roll_no: regRoll.trim(),
-      department: regDept,
-      year: regYear,
-      email: regEmail.trim(),
-      phone: regPhone.trim(),
-      status: 'Active',
-    })
-
-    setRegisterOpen(false)
-    setRegName('')
-    setRegRoll('')
-    setRegEmail('')
-    setRegPhone('')
-    setRegError('')
-    handleChooseStudent(created)
   }
 
   const currentRoleConfig = roles.find((r) => r.id === role) || roles[0]
@@ -476,14 +440,9 @@ export default function Login() {
                   {studentPickerOpen && (
                     <div className="mt-2 rounded-2xl border border-slate-200 dark:border-[#232940] bg-slate-50 dark:bg-[#141828] p-3 shadow-sm">
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">Pick From 68 Enrolled Students:</span>
-                        <button
-                          type="button"
-                          onClick={() => setRegisterOpen(true)}
-                          className="text-[10px] font-bold text-amber-500 hover:underline flex items-center gap-1"
-                        >
-                          <Plus size={12} /> Register New
-                        </button>
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          Enrolled Students ({allStudents.length}):
+                        </span>
                       </div>
                       <div className="relative mb-2">
                         <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -527,7 +486,7 @@ export default function Login() {
                     <input
                       id="login-email"
                       type="email"
-                      placeholder={role === 'staff' ? 'faculty@itpulse.edu' : 'admin@itpulse.edu'}
+                      placeholder={role === 'staff' ? 'staff@itvertex.edu' : 'admin@itvertex.edu'}
                       value={email}
                       onChange={(e) => {
                         setEmail(e.target.value)
@@ -619,11 +578,11 @@ export default function Login() {
               </button>
             </form>
 
-            {/* DEMO ACCOUNTS FOR TESTING (1-Click Auto Fill) */}
+            {/* TRIAL ACCOUNTS (1-Click Auto Fill) */}
             <div className="mt-6 pt-5 border-t border-slate-100 dark:border-[#1f2538]">
               <div className="flex items-center justify-between mb-2.5">
                 <span className="text-[10px] font-extrabold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-                  DEMO ACCOUNTS FOR TESTING
+                  TRIAL ACCOUNTS (3 ROLES)
                 </span>
                 <span className="text-[10px] font-bold text-[#d99a28] dark:text-[#f5b544]">
                   1-Click Auto Fill
@@ -638,7 +597,7 @@ export default function Login() {
                 >
                   <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Anurag Sutar</p>
                   <p className="text-[10px] font-mono text-[#d99a28] dark:text-[#f5b544] truncate">PRN: 112103060</p>
-                  <p className="text-[9px] text-slate-400 truncate">B.Tech IT &bull; Div C</p>
+                  <p className="text-[9px] text-slate-400 truncate">Student Trial</p>
                 </button>
 
                 <button
@@ -647,8 +606,8 @@ export default function Login() {
                   className="demo-card rounded-xl border border-slate-200 dark:border-[#202538] bg-slate-50/70 dark:bg-[#141828] p-2.5 text-left focus:outline-none"
                 >
                   <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Dr. Deshmukh</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">deshmukh.pk@it...</p>
-                  <p className="text-[9px] text-slate-400 truncate">Dept. Coordinator</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">staff@itvertex.edu</p>
+                  <p className="text-[9px] text-slate-400 truncate">Staff Coordinator</p>
                 </button>
 
                 <button
@@ -656,8 +615,8 @@ export default function Login() {
                   onClick={() => autoFillDemo('admin')}
                   className="demo-card rounded-xl border border-slate-200 dark:border-[#202538] bg-slate-50/70 dark:bg-[#141828] p-2.5 text-left focus:outline-none"
                 >
-                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">Dean Office</p>
-                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">admin.hod@it...</p>
+                  <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">System Admin</p>
+                  <p className="text-[10px] text-slate-500 dark:text-slate-400 truncate">admin@itvertex.edu</p>
                   <p className="text-[9px] text-slate-400 truncate">Admin Authority</p>
                 </button>
               </div>
@@ -687,7 +646,7 @@ export default function Login() {
               For assistance with your PRN number, student record binding, password resets, or department credentials:
             </p>
             <div className="mt-3 rounded-xl bg-[#161b2e] p-3 text-xs space-y-1 font-mono text-slate-300">
-              <p>Email: <span className="text-amber-400">helpdesk.it@itpulse.edu</span></p>
+              <p>Email: <span className="text-amber-400">helpdesk.it@itvertex.edu</span></p>
               <p>Coordinator: <span className="text-amber-400">Dr. P. K. Deshmukh</span></p>
               <p>Office: IT Department Room 304</p>
             </div>
@@ -701,104 +660,6 @@ export default function Login() {
           </div>
         </div>
       )}
-
-      {/* Student Self-Registration Modal */}
-      <Modal
-        open={registerOpen}
-        onClose={() => setRegisterOpen(false)}
-        title="Register Student Profile"
-      >
-        <form onSubmit={handleRegisterStudent} className="space-y-4">
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Add your profile to the Department of Information Technology database.
-          </p>
-          {regError && <p className="text-xs text-rose-600 font-semibold">{regError}</p>}
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400">Full Name</label>
-            <input
-              type="text"
-              required
-              placeholder="e.g. Anurag Sutar"
-              value={regName}
-              onChange={(e) => setRegName(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-amber-400"
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400">Roll No / PRN</label>
-              <input
-                type="text"
-                required
-                placeholder="e.g. C69 or 112103069"
-                value={regRoll}
-                onChange={(e) => setRegRoll(e.target.value)}
-                className="mt-1 h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-amber-400"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400">Academic Year</label>
-              <select
-                value={regYear}
-                onChange={(e) => setRegYear(e.target.value)}
-                className="mt-1 h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-amber-400"
-              >
-                {['1st Year', '2nd Year', '3rd Year', '4th Year'].map((yr) => (
-                  <option key={yr} value={yr}>{yr}</option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400">Department</label>
-            <select
-              value={regDept}
-              onChange={(e) => setRegDept(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-amber-400"
-            >
-              {departments.map((dept) => (
-                <option key={dept} value={dept}>{dept}</option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400">Email Address</label>
-            <input
-              type="email"
-              required
-              placeholder="student@itpulse.edu"
-              value={regEmail}
-              onChange={(e) => setRegEmail(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-amber-400"
-            />
-          </div>
-          <div>
-            <label className="block text-xs font-bold uppercase text-slate-600 dark:text-slate-400">Phone (Optional)</label>
-            <input
-              type="tel"
-              placeholder="+91 98765 43210"
-              value={regPhone}
-              onChange={(e) => setRegPhone(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-amber-400"
-            />
-          </div>
-          <div className="flex justify-end gap-2 pt-2">
-            <button
-              type="button"
-              onClick={() => setRegisterOpen(false)}
-              className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="rounded-xl bg-[#f5b544] text-[#090b10] px-4 py-2 text-xs font-bold hover:bg-[#e5a83b]"
-            >
-              Save &amp; Select
-            </button>
-          </div>
-        </form>
-      </Modal>
     </main>
   )
 }

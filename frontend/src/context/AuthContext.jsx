@@ -1,22 +1,24 @@
 import { useMemo, useState } from 'react'
 import { AuthContext } from './authContextValue.js'
 import { clearMockSession, mockLogin } from '../services/authService.js'
+import { getStudentById } from '../services/studentService.js'
 
 const storageKey = 'student-activity-user'
 
 function readStoredUser() {
   try {
-    // Always prefer localStorage (persistent across browser sessions)
     const value = localStorage.getItem(storageKey)
-    if (!value) return null;
-    try {
-      const u = JSON.parse(value);
-      if (u && u.year === '3rd Year') {
-        u.year = '2nd Year';
-        localStorage.setItem(storageKey, JSON.stringify(u));
+    if (!value) return null
+    const u = JSON.parse(value)
+    if (u && String(u.role).toLowerCase() === 'student') {
+      const liveStudent = getStudentById(u.prn || u.roll_no || u.id)
+      if (!liveStudent || liveStudent.status === 'Banned' || liveStudent.status === 'Inactive') {
+        localStorage.removeItem(storageKey)
+        return null
       }
-      return u;
-    } catch { return null; }
+      return { ...liveStudent, role: 'student' }
+    }
+    return u
   } catch {
     return null
   }

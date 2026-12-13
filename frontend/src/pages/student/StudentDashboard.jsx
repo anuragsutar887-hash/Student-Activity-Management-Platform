@@ -38,26 +38,32 @@ export default function StudentDashboard() {
   const [alertDismissed, setAlertDismissed] = useState(false)
 
   const myStats = {
-    total: Math.max(14, myActivities.length),
-    verified: Math.max(9, myActivities.filter((a) => a.status === 'Verified').length),
-    pending: Math.max(3, myActivities.filter((a) => a.status === 'Pending').length),
-    rejected: Math.max(2, myActivities.filter((a) => a.status === 'Rejected').length),
+    total: myActivities.length,
+    verified: myActivities.filter((a) => a.status === 'Verified').length,
+    pending: myActivities.filter((a) => a.status === 'Pending').length,
+    rejected: myActivities.filter((a) => a.status === 'Rejected').length,
   }
 
-  const categoryWeights = [
-    { name: 'Industry Certifications (5)', pct: 35 },
-    { name: 'Hackathons & Sprints (3)', pct: 25 },
-    { name: 'Conferences & Seminars (3)', pct: 20 },
-    { name: 'Tech Competitions (2)', pct: 10 },
-    { name: 'Industry Internships (1)', pct: 10 },
-  ]
+  const clearancePct = myStats.total > 0 ? Math.round((myStats.verified / myStats.total) * 100) : 0
+  const pendingPct = myStats.total > 0 ? Math.round((myStats.pending / myStats.total) * 100) : 0
+  const rejectedPct = myStats.total > 0 ? Math.round((myStats.rejected / myStats.total) * 100) : 0
 
-  const telemetryEvents = [
-    { title: 'SIH 2024 Verified by Dept Chair', desc: 'Today, 11:20 &bull; +4.0 credits added to vault', color: 'bg-emerald-400' },
-    { title: 'Clarification Flagged by Audit Node', desc: 'Yesterday &bull; NPTEL score card low-res attachment', color: 'bg-amber-400' },
-    { title: 'New Submission Logged', desc: '3 days ago &bull; Docker Enterprise Ops Bootcamp', color: 'bg-cyan-400' },
-    { title: 'Quarterly Audit Export Generated', desc: 'Nov 12 &bull; Official interim dossier dispatched', color: 'bg-slate-400' },
-  ]
+  const categoryWeights = Object.entries(
+    myActivities.reduce((acc, a) => {
+      const cat = a.category || 'Other'
+      acc[cat] = (acc[cat] || 0) + 1
+      return acc
+    }, {})
+  ).map(([cat, count]) => ({
+    name: `${cat} (${count})`,
+    pct: myStats.total > 0 ? Math.round((count / myStats.total) * 100) : 0,
+  }))
+
+  const telemetryEvents = myActivities.slice(0, 4).map((a) => ({
+    title: `${a.name} — ${a.status}`,
+    desc: `${a.category} &bull; ${a.submitted_at || a.date}`,
+    color: a.status === 'Verified' ? 'bg-emerald-400' : a.status === 'Rejected' ? 'bg-rose-400' : 'bg-amber-400',
+  }))
 
   return (
     <StudentLayout title="Student Dashboard">
@@ -105,7 +111,7 @@ export default function StudentDashboard() {
         </section>
 
         {/* Accreditation Audit Resolution Action Banner */}
-        {!alertDismissed && (
+        {!alertDismissed && myStats.rejected > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-rose-900/60 bg-gradient-to-r from-rose-950/40 via-[#181219] to-transparent p-4 text-xs text-rose-200">
             <div className="flex items-center gap-3">
               <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-rose-500/20 text-rose-400 font-black text-sm">
@@ -113,10 +119,10 @@ export default function StudentDashboard() {
               </span>
               <div>
                 <span className="block font-bold tracking-wider uppercase text-[10px] text-rose-400">
-                  ACCREDITATION AUDIT RESOLUTION ACTION
+                  REVISION ACTION REQUIRED
                 </span>
                 <p className="text-slate-300 text-xs">
-                  2 verification flags require your response: Clarify your participation stamp for NPTEL IoT certificate before accreditation audit cutoff.
+                  {myStats.rejected} submitted activit{myStats.rejected === 1 ? 'y was' : 'ies were'} returned with coordinator feedback. Please review and resubmit.
                 </p>
               </div>
             </div>
@@ -152,7 +158,7 @@ export default function StudentDashboard() {
               <span className="text-xs text-slate-400">records logged</span>
             </div>
             <p className="mt-2 text-[11px] font-semibold text-emerald-500 flex items-center gap-1">
-              <span>&nearr;</span> +3 new logged this term
+              <span>Live submission total</span>
             </p>
           </div>
 
@@ -165,12 +171,12 @@ export default function StudentDashboard() {
             </div>
             <div className="mt-3 flex items-baseline gap-2">
               <span className="text-3xl font-extrabold text-[#d99a28] dark:text-[#f5b544]">
-                0{myStats.verified}
+                {String(myStats.verified).padStart(2, '0')}
               </span>
-              <span className="rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-[#f5b544]">+18 Pts</span>
+              <span className="rounded-md bg-amber-400/20 px-1.5 py-0.5 text-[10px] font-bold text-[#f5b544]">+{myStats.verified * 2} Pts</span>
             </div>
             <p className="mt-2 text-[11px] text-slate-400">
-              64.3% Clearance (9 of 14 valid)
+              {clearancePct}% Clearance ({myStats.verified} of {myStats.total} approved)
             </p>
           </div>
 
@@ -182,11 +188,11 @@ export default function StudentDashboard() {
               </span>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-slate-900 dark:text-white">0{myStats.pending}</span>
+              <span className="text-3xl font-extrabold text-slate-900 dark:text-white">{String(myStats.pending).padStart(2, '0')}</span>
               <span className="text-xs text-slate-400">in queue</span>
             </div>
             <p className="mt-2 text-[11px] text-slate-400">
-              Turnaround: ~48 hrs
+              Certificates hidden until approved
             </p>
           </div>
 
@@ -198,11 +204,11 @@ export default function StudentDashboard() {
               </span>
             </div>
             <div className="mt-3 flex items-baseline gap-2">
-              <span className="text-3xl font-extrabold text-rose-500">0{myStats.rejected}</span>
-              <span className="text-xs text-rose-400">deficiencies</span>
+              <span className="text-3xl font-extrabold text-rose-500">{String(myStats.rejected).padStart(2, '0')}</span>
+              <span className="text-xs text-rose-400">rejected</span>
             </div>
             <p className="mt-2 text-[11px] text-rose-400 font-semibold">
-              Resubmission due in 3d
+              {myStats.rejected > 0 ? 'Check feedback & resubmit' : 'No pending rejections'}
             </p>
           </div>
         </section>
@@ -231,7 +237,11 @@ export default function StudentDashboard() {
               </div>
 
               <div className="mt-4 space-y-3">
-                {peerApprovedActivities.slice(0, 4).map((activity, idx) => {
+                {peerApprovedActivities.length === 0 ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-[#232940] p-6 text-center text-xs text-slate-400">
+                    No approved certificates yet. Certificates appear here only after approval by the approving authority.
+                  </div>
+                ) : peerApprovedActivities.slice(0, 4).map((activity, idx) => {
                   const pts = idx === 0 ? '+4.0 PTS' : idx === 1 ? '+2.0 PTS' : '+3.0 PTS'
                   return (
                     <div
@@ -288,7 +298,9 @@ export default function StudentDashboard() {
                   <span className="text-[10px] text-slate-400 font-mono">Domain balance</span>
                 </div>
                 <div className="mt-3 space-y-2.5">
-                  {categoryWeights.map((c) => (
+                  {categoryWeights.length === 0 ? (
+                    <p className="text-xs text-slate-400 py-4 text-center">No submissions yet.</p>
+                  ) : categoryWeights.map((c) => (
                     <div key={c.name}>
                       <div className="flex justify-between text-[11px] font-medium text-slate-600 dark:text-slate-300 mb-1">
                         <span>{c.name}</span>
@@ -321,24 +333,24 @@ export default function StudentDashboard() {
                 <div className="my-4 flex items-center justify-center">
                   <div className="relative flex h-28 w-28 items-center justify-center rounded-full border-4 border-amber-400/30 border-t-[#f5b544] border-r-[#f5b544] shadow-[0_0_20px_rgba(245,181,68,0.15)]">
                     <div className="text-center">
-                      <span className="block text-2xl font-black text-white">14</span>
-                      <span className="block text-[9px] uppercase tracking-wider text-slate-400">AUDITED</span>
+                      <span className="block text-2xl font-black text-slate-900 dark:text-white">{myStats.total}</span>
+                      <span className="block text-[9px] uppercase tracking-wider text-slate-400">LOGGED</span>
                     </div>
                   </div>
                 </div>
 
                 <div className="grid grid-cols-3 text-center text-[10px] pt-2 border-t border-slate-100 dark:border-[#1f2538]">
                   <div>
-                    <span className="block font-bold text-emerald-400">64%</span>
+                    <span className="block font-bold text-emerald-400">{clearancePct}%</span>
                     <span className="text-slate-400">Approved</span>
                   </div>
                   <div>
-                    <span className="block font-bold text-amber-400">21%</span>
+                    <span className="block font-bold text-amber-400">{pendingPct}%</span>
                     <span className="text-slate-400">Review</span>
                   </div>
                   <div>
-                    <span className="block font-bold text-rose-400">14%</span>
-                    <span className="text-slate-400">Deficit</span>
+                    <span className="block font-bold text-rose-400">{rejectedPct}%</span>
+                    <span className="text-slate-400">Rejected</span>
                   </div>
                 </div>
               </div>
@@ -430,7 +442,9 @@ export default function StudentDashboard() {
               </div>
 
               <div className="mt-3 space-y-3">
-                {telemetryEvents.map((ev, i) => (
+                {telemetryEvents.length === 0 ? (
+                  <p className="text-xs text-slate-400 py-2">No activity events logged yet.</p>
+                ) : telemetryEvents.map((ev, i) => (
                   <div key={i} className="flex items-start gap-2.5 text-xs">
                     <span className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${ev.color}`} />
                     <div>

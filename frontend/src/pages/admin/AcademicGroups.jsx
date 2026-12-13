@@ -1,14 +1,14 @@
 ﻿import { useMemo, useState } from 'react'
 import {
-  BookOpen, Calendar, ChevronRight, Edit2, Plus, Search,
-  Trash2, Users, X, Building2, GraduationCap
+  BookOpen, ChevronRight, Plus, RefreshCw, Search, UserCheck, X,
 } from 'lucide-react'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import {
-  getAcademicClasses, getAllAcademicClasses, createAcademicClass, updateAcademicClass,
-  getActiveAssignmentsForClass, getClassMemberships, enrollStudent, removeStudentFromClass,
+  assignStaff, createAcademicClass, enrollStudent,
+  getActiveAssignmentsForClass, getAllAcademicClasses, getAllStaffList,
+  getClassMemberships, reassignStaff, removeStudentFromClass,
 } from '../../services/academicService.js'
 import { getStudents, getDepartments } from '../../services/studentService.js'
 
@@ -32,7 +32,12 @@ export default function AcademicGroups() {
   const [createOpen, setCreateOpen] = useState(false)
   const [enrollOpen, setEnrollOpen] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
+  const [staffModalOpen, setStaffModalOpen] = useState(false)
+  const [staffModalMode, setStaffModalMode] = useState('allot') // 'allot' | 'switch'
+  const [targetStaffEmail, setTargetStaffEmail] = useState('')
   const [selectedMembership, setSelectedMembership] = useState(null)
+
+  const staffList = getAllStaffList().filter((s) => s.status === 'Active')
 
   const [createForm, setCreateForm] = useState({ academic_session: '2026-27', year_level: 'FY', department: 'Information Technology', division: '' })
   const [enrollSearch, setEnrollSearch] = useState('')
@@ -108,6 +113,25 @@ export default function AcademicGroups() {
     } catch (err) { showNotice(err.message) }
   }
 
+  function handleStaffAction(e) {
+    e.preventDefault(); setFormError('')
+    if (!selectedClass || !targetStaffEmail) { setFormError('Select a staff member.'); return }
+    const targetStaff = staffList.find((s) => s.email.toLowerCase() === targetStaffEmail.toLowerCase())
+    if (!targetStaff) { setFormError('Selected staff not found.'); return }
+    try {
+      if (staffModalMode === 'switch') {
+        reassignStaff({ classId: selectedClass.id, newStaffEmail: targetStaff.email, newStaffName: targetStaff.name }, adminEmail)
+        showNotice(`Batch access switched to ${targetStaff.name}.`)
+      } else {
+        assignStaff({ staffEmail: targetStaff.email, staffName: targetStaff.name, classId: selectedClass.id }, adminEmail)
+        showNotice(`${targetStaff.name} allotted to ${classLabel(selectedClass)}.`)
+      }
+      refreshClass(selectedClass)
+      setStaffModalOpen(false)
+      setTargetStaffEmail('')
+    } catch (err) { setFormError(err.message) }
+  }
+
   const inputClass = 'mt-1 h-11 w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
   const labelClass = 'block text-sm font-medium text-slate-700 dark:text-slate-300'
 
@@ -177,14 +201,36 @@ export default function AcademicGroups() {
                       <p className="text-2xl font-bold text-emerald-600">{assignments.length}</p>
                     </div>
                   </div>
-                  {assignments.length > 0 && (
-                    <div className="mt-3">
-                      <p className="text-xs font-semibold text-slate-400 mb-1">Authorized Staff</p>
-                      {assignments.map(a => (
-                        <span key={a.id} className="inline-block rounded-full bg-indigo-100 dark:bg-indigo-900/40 px-3 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 mr-2 mb-1">{a.staff_name}</span>
-                      ))}
+                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-700 pt-3">
+                    <div>
+                      <p className="text-xs font-semibold text-slate-400 mb-1">Assigned Staff Coordinator(s)</p>
+                      {assignments.length > 0 ? (
+                        assignments.map(a => (
+                          <span key={a.id} className="inline-block rounded-full bg-indigo-100 dark:bg-indigo-900/40 px-3 py-1 text-xs font-semibold text-indigo-700 dark:text-indigo-300 mr-2 mb-1">{a.staff_name}</span>
+                        ))
+                      ) : (
+                        <span className="text-xs text-slate-400">No staff allotted yet</span>
+                      )}
                     </div>
-                  )}
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => { setStaffModalMode('allot'); setTargetStaffEmail(''); setFormError(''); setStaffModalOpen(true) }}
+                        className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100"
+                      >
+                        <UserCheck size={13} /> Allot Staff
+                      </button>
+                      {assignments.length > 0 && (
+                        <button
+                          type="button"
+                          onClick={() => { setStaffModalMode('switch'); setTargetStaffEmail(''); setFormError(''); setStaffModalOpen(true) }}
+                          className="inline-flex items-center gap-1 rounded-lg border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/30 px-3 py-1.5 text-xs font-semibold text-amber-700 dark:text-amber-300 hover:bg-amber-100"
+                        >
+                          <RefreshCw size={13} /> Switch Access
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
 
                 {/* Students */}
@@ -303,6 +349,32 @@ export default function AcademicGroups() {
             <button type="button" id="btn-confirm-remove" onClick={handleRemove} className="rounded-xl bg-rose-600 px-5 py-2 text-sm font-semibold text-white hover:bg-rose-700">Remove</button>
           </div>
         </div>
+      </Modal>
+      {/* Allot / Switch Batch Staff Modal */}
+      <Modal open={staffModalOpen} onClose={() => setStaffModalOpen(false)} title={staffModalMode === 'switch' ? 'Switch Batch Staff Access' : 'Allot Staff to Batch'}>
+        <form onSubmit={handleStaffAction} className="space-y-4 p-4">
+          {formError && <p className="rounded-xl bg-rose-50 dark:bg-rose-900/20 p-3 text-sm text-rose-700 dark:text-rose-300">{formError}</p>}
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            {staffModalMode === 'switch'
+              ? 'This revokes current staff access on this batch and transfers access to the selected staff member.'
+              : 'Grant a staff member coordinator access to this batch.'}
+          </p>
+          <div>
+            <label className={labelClass}>Select Staff Member *</label>
+            <select className={inputClass} value={targetStaffEmail} onChange={(e) => setTargetStaffEmail(e.target.value)}>
+              <option value="">Choose staff…</option>
+              {staffList.map((s) => (
+                <option key={s.email} value={s.email}>{s.name} ({s.email})</option>
+              ))}
+            </select>
+          </div>
+          <div className="flex justify-end gap-3 pt-2">
+            <button type="button" onClick={() => setStaffModalOpen(false)} className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300">Cancel</button>
+            <button type="submit" className="rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white hover:bg-indigo-700">
+              {staffModalMode === 'switch' ? 'Switch Access' : 'Allot Staff'}
+            </button>
+          </div>
+        </form>
       </Modal>
     </AdminLayout>
   )
