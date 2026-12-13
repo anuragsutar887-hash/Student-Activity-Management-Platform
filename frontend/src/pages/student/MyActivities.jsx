@@ -37,13 +37,9 @@ export default function MyActivities() {
   return (
     <StudentLayout title="My Activities">
       <main>
-        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-sm font-semibold text-indigo-700 dark:text-indigo-400">Student workspace</p>
-            <h2 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">My Activities</h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">All your submissions and their review status.</p>
-          </div>
-          <Button onClick={() => navigate('/student/activity/add')}>
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">My Activities</h2>
+          <Button onClick={() => navigate('/student/activity/add')} className="w-full sm:w-auto">
             <Plus size={17} /> Add Achievement
           </Button>
         </div>

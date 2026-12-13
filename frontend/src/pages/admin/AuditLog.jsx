@@ -74,7 +74,6 @@ export default function AuditLog() {
         {/* Header */}
         <div>
           <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Audit Log</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Track all administrative and system actions. Records are read-only.</p>
         </div>
 
         {/* Summary Cards */}

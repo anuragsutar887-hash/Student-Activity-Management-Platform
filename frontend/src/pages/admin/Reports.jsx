@@ -165,27 +165,19 @@ export default function Reports({ role: roleProp }) {
     <Layout title="Reports & Analytics">
       <main className="printable-report">
         {/* Header */}
-        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-700">
-              {isStaff ? 'Staff Workspace' : 'Institution Administration'} · Analytics
-            </p>
-            <h1 className="mt-1 text-2xl font-extrabold text-slate-900 sm:text-3xl">
-              Reports &amp; Analytics
-            </h1>
-            <p className="mt-1 text-sm text-slate-500">
-              Category-wise, event level, and student-wise records with export options.
-            </p>
-          </div>
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-3xl">
+            Reports &amp; Analytics
+          </h1>
           <div className="flex flex-wrap items-center gap-2">
             <Button variant="secondary" onClick={exportCsv} className="gap-1.5 text-xs py-2">
-              <Download size={14} /> Export CSV
+              <Download size={14} /> CSV
             </Button>
             <Button variant="secondary" onClick={exportExcel} className="gap-1.5 text-xs py-2">
-              <FileSpreadsheet size={14} /> Export Excel
+              <FileSpreadsheet size={14} /> Excel
             </Button>
             <Button onClick={exportPdf} className="gap-1.5 text-xs py-2">
-              <Printer size={14} /> Export PDF
+              <Printer size={14} /> PDF
             </Button>
           </div>
         </div>
@@ -322,12 +314,12 @@ export default function Reports({ role: roleProp }) {
         </section>
 
         {/* Metrics Summary Cards */}
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-          <Card title="Filtered Activities" value={summary.total} description="Matching current filters" Icon={FileBarChart} />
-          <Card title="Verified Activities" value={summary.statusCounts.Verified || 0} description="Approved credentials" Icon={FileBarChart} iconClass="bg-emerald-50 text-emerald-700" />
-          <Card title="Pending Review" value={summary.statusCounts.Pending || 0} description="In verification queue" Icon={FileBarChart} iconClass="bg-amber-50 text-amber-700" />
-          <Card title="Rejected / Revisions" value={summary.statusCounts.Rejected || 0} description="Returned for updates" Icon={FileBarChart} iconClass="bg-rose-50 text-rose-700" />
-          <Card title="Students Active" value={new Set(activities.map((a) => a.student_id)).size} description="Unique students" Icon={Users} iconClass="bg-violet-50 text-violet-700" />
+        <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-5">
+          <Card title="Activities" value={summary.total} Icon={FileBarChart} />
+          <Card title="Verified" value={summary.statusCounts.Verified || 0} Icon={FileBarChart} iconClass="bg-emerald-50 text-emerald-700" />
+          <Card title="Pending" value={summary.statusCounts.Pending || 0} Icon={FileBarChart} iconClass="bg-amber-50 text-amber-700" />
+          <Card title="Rejected" value={summary.statusCounts.Rejected || 0} Icon={FileBarChart} iconClass="bg-rose-50 text-rose-700" />
+          <Card title="Students" value={new Set(activities.map((a) => a.student_id)).size} Icon={Users} iconClass="bg-violet-50 text-violet-700" />
         </section>
 
         {/* Charts Grid */}
@@ -455,19 +447,16 @@ export default function Reports({ role: roleProp }) {
         </section>
 
         {/* Student-wise report Table */}
-        <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-base font-bold text-slate-900">Student-wise Activity Distribution</h2>
-              <p className="mt-0.5 text-xs text-slate-500">Summary count of activities submitted per student</p>
-            </div>
-            <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-bold text-indigo-700">
-              {distribution.length} Students Listed
+        <section className="mt-8 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 sm:p-6 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Student Activity Distribution</h2>
+            <span className="rounded-full bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300">
+              {distribution.length}
             </span>
           </div>
 
-          <div className="max-h-80 overflow-y-auto">
-            <table className="w-full text-left text-sm">
+          <div className="max-h-80 overflow-x-auto overflow-y-auto">
+            <table className="w-full min-w-[480px] text-left text-sm">
               <thead className="sticky top-0 bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Student Name</th>
@@ -507,9 +496,9 @@ export default function Reports({ role: roleProp }) {
 
 function Chart({ title, children }) {
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-      <h3 className="mb-4 text-base font-bold text-slate-900">{title}</h3>
-      <div className="h-72">{children}</div>
+    <section className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 sm:p-6 shadow-sm">
+      <h3 className="mb-4 text-base font-bold text-slate-900 dark:text-slate-100">{title}</h3>
+      <div className="h-72 w-full min-w-0">{children}</div>
     </section>
   )
 }

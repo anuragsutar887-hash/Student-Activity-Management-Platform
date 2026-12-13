@@ -105,60 +105,64 @@ export default function AdminDashboard() {
 
   return (
     <AdminLayout title="Admin Dashboard">
-      <main>
-        {/* Hero Section */}
-        <section className="dashboard-hero mb-7 flex flex-col justify-between gap-4 p-6 shadow-sm sm:flex-row sm:items-center sm:p-8">
+      <main className="space-y-6">
+        {/* Hero */}
+        <section className="dashboard-hero flex flex-col justify-between gap-4 p-5 shadow-sm sm:flex-row sm:items-center sm:p-8">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-              Institution Overview &amp; Control
+            <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-white">
+              Admin Dashboard
             </h1>
-            <p className="mt-1 text-sm text-white/85">
-              Comprehensive student activity database, verified credentials, level metrics, and institutional reports.
-            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link
+              to="/admin/verification"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5b544] px-4 py-2 text-xs font-black text-[#090b10] hover:bg-[#e5a83b] transition"
+            >
+              Verification Queue
+            </Link>
+            <Link
+              to="/admin/staff"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/10 transition"
+            >
+              Manage Staff
+            </Link>
           </div>
         </section>
 
         {notice && (
-          <div className="mb-6 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-300">
+          <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-xs font-semibold text-emerald-800 dark:bg-emerald-900/20 dark:border-emerald-800 dark:text-emerald-300">
             {notice}
           </div>
         )}
 
-        {/* Stat Cards: Total Students | Staff | Activities | Verified | Pending | Rejected */}
-        <section aria-label="Institution stats" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Card title="Total Students" value={students.length} description="Registered student accounts" Icon={Users} />
-          <Card title="Total Staff" value={staff.length} description="Active faculty coordinators" Icon={UserCog} iconClass="bg-violet-50 text-violet-700" />
-          <Card title="Total Activities" value={activities.length} description="All submitted records" Icon={Activity} />
-          <Card title="Verified Activities" value={summary.statusCounts.Verified || 0} description="Approved credentials" Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700" />
-          <Card title="Pending Review" value={summary.statusCounts.Pending || 0} description="Awaiting coordinator review" Icon={Clock3} iconClass="bg-amber-50 text-amber-700" />
-          <Card title="Rejected / Revisions" value={summary.statusCounts.Rejected || 0} description="Returned for updates" Icon={XCircle} iconClass="bg-rose-50 text-rose-700" />
+        {/* Stat Cards */}
+        <section aria-label="Institution stats" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-3">
+          <Card title="Students" value={students.length} Icon={Users} />
+          <Card title="Staff" value={staff.length} Icon={UserCog} iconClass="bg-violet-50 text-violet-700" />
+          <Card title="Activities" value={activities.length} Icon={Activity} />
+          <Card title="Verified" value={summary.statusCounts.Verified || 0} Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700" />
+          <Card title="Pending" value={summary.statusCounts.Pending || 0} Icon={Clock3} iconClass="bg-amber-50 text-amber-700" />
+          <Card title="Rejected" value={summary.statusCounts.Rejected || 0} Icon={XCircle} iconClass="bg-rose-50 text-rose-700" />
         </section>
 
-        {/* Activities by Category (Visual Progress Bars & Export Report Button) */}
-        <section className="mt-8 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-5 dark:border-slate-700">
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Activities by Category</h2>
-              </div>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Co-curricular, extracurricular, technical and research activity distribution
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
+        {/* Activities by Category */}
+        <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-slate-100 pb-4 dark:border-slate-700">
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Categories</h2>
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
                 onClick={() => setExportModalOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700 transition"
               >
                 <Download size={14} />
-                Export Report
+                Export
               </button>
               <Link
                 to="/admin/reports"
                 className="inline-flex items-center gap-1 rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-700"
               >
-                Full Analytics <FileBarChart size={14} />
+                Reports <FileBarChart size={14} />
               </Link>
             </div>
           </div>
@@ -281,14 +285,11 @@ export default function AdminDashboard() {
         </section>
 
         {/* Recent Approved Activities */}
-        <section className="mt-8">
+        <section>
           <div className="mb-4 flex items-center justify-between">
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Recent Approved Activities</h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Latest verified credentials across IT department</p>
-            </div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Approved Activities</h2>
             <Link to="/admin/reports" className="text-xs font-bold text-indigo-700 hover:underline dark:text-indigo-400">
-              View All Reports →
+              Reports →
             </Link>
           </div>
           <RecentActivities activities={getRecentApprovedActivities().slice(0, 4)} showStudent showDetails={false} />
@@ -298,54 +299,38 @@ export default function AdminDashboard() {
         <Modal
           open={exportModalOpen}
           onClose={() => setExportModalOpen(false)}
-          title="Export Institutional Activity Report"
+          title="Export Report"
           actions={
             <Button variant="secondary" onClick={() => setExportModalOpen(false)}>
               Close
             </Button>
           }
         >
-          <div className="space-y-4">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Download complete activity records, student PRNs, departments, categories, and verification status for accreditation and placement audits.
-            </p>
-            <div className="grid gap-3 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={exportCsv}
-                className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-indigo-300 hover:bg-indigo-50/50 transition dark:border-slate-700 dark:bg-slate-800"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-50 text-indigo-700">
-                  <Download size={20} />
-                </span>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Export CSV</span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500">Raw tabular format</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={exportExcel}
-                className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-emerald-300 hover:bg-emerald-50/50 transition dark:border-slate-700 dark:bg-slate-800"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
-                  <FileSpreadsheet size={20} />
-                </span>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Export Excel</span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500">Styled spreadsheet</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={exportPdf}
-                className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-violet-300 hover:bg-violet-50/50 transition dark:border-slate-700 dark:bg-slate-800"
-              >
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-50 text-violet-700">
-                  <Printer size={20} />
-                </span>
-                <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Export PDF</span>
-                <span className="text-[10px] text-slate-400 dark:text-slate-500">Printable document</span>
-              </button>
-            </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-indigo-300 transition dark:border-slate-700 dark:bg-slate-800"
+            >
+              <Download size={20} className="text-indigo-600" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={exportExcel}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-emerald-300 transition dark:border-slate-700 dark:bg-slate-800"
+            >
+              <FileSpreadsheet size={20} className="text-emerald-600" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Excel</span>
+            </button>
+            <button
+              type="button"
+              onClick={exportPdf}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-violet-300 transition dark:border-slate-700 dark:bg-slate-800"
+            >
+              <Printer size={20} className="text-violet-600" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">PDF</span>
+            </button>
           </div>
         </Modal>
       </main>
@@ -355,9 +340,9 @@ export default function AdminDashboard() {
 
 function Chart({ title, children }) {
   return (
-    <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
+    <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
       <h3 className="mb-4 text-sm font-bold text-slate-800 dark:text-slate-200">{title}</h3>
-      <div className="h-64">{children}</div>
+      <div className="h-64 w-full min-w-0">{children}</div>
     </section>
   )
 }

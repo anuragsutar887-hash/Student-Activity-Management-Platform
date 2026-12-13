@@ -66,13 +66,17 @@ npm run preview
 
 ---
 
-## 👥 Trial Accounts (3 Roles)
+## 👥 Trial Accounts
 
-| Portal | Route | Credentials |
-| :--- | :--- | :--- |
-| **Student** | `/student/dashboard` | PRN: `112103060` (Roll `C60`) · Password: `Student@2026` |
-| **Staff** | `/staff/dashboard` | Email: `staff@itvertex.edu` · Password: `Staff@2026` |
-| **Admin** | `/admin/dashboard` | Email: `admin@itvertex.edu` · Password: `Admin@2026` |
+| Role | Name | Identifier / Email | Password | Batch |
+| :--- | :--- | :--- | :--- | :--- |
+| **Student 1** | Anurag Sutar | PRN: `112103060` (Roll `C60`, `student@itvertex.edu`) | `Student@2026` | 2026-27 SY IT (Div C) |
+| **Student 2** | Priya Sharma | PRN: `112103061` (Roll `C61`, `student2@itvertex.edu`) | `Student2@2026` | 2026-27 SY IT (Div C) |
+| **Student 3** | Rohan Patil | PRN: `112103062` (Roll `C62`, `student3@itvertex.edu`) | `Student3@2026` | 2026-27 SY IT (Div C) |
+| **Student 4** | Sneha Kulkarni | PRN: `112103063` (Roll `C63`, `student4@itvertex.edu`) | `Student4@2026` | 2026-27 TY IT |
+| **Staff 1** | Dr. P. K. Deshmukh | `staff@itvertex.edu` | `Staff@2026` | 2026-27 SY IT (Div C) |
+| **Staff 2** | Prof. Neha Joshi | `staff2@itvertex.edu` | `Staff2@2026` | 2026-27 TY IT |
+| **Admin** | System Administrator | `admin@itvertex.edu` | `Admin@2026` | All Batches |
 
 ---
 

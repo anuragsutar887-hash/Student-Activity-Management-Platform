@@ -13,7 +13,6 @@ export default function AdminDocuments() {
   const [query, setQuery] = useState('')
   const [docs, setDocs] = useState(() => getDocuments())
   const [type, setType] = useState('All')
-  const [status, setStatus] = useState('All')
   const [from, setFrom] = useState('')
   const [to, setTo] = useState('')
   const [selected, setSelected] = useState(null)
@@ -27,11 +26,10 @@ export default function AdminDocuments() {
             .toLowerCase()
             .includes(query.toLowerCase()) &&
           (type === 'All' || d.type === type) &&
-          (status === 'All' || d.status === status) &&
           (!from || d.uploadedAt >= from) &&
           (!to || d.uploadedAt <= to)
       ),
-    [docs, query, type, status, from, to]
+    [docs, query, type, from, to]
   )
 
   function download(doc) {
@@ -42,7 +40,7 @@ export default function AdminDocuments() {
       a.click()
       return
     }
-    const blob = new Blob([`Certificate document for ${doc.activityName}`], { type: 'text/plain' })
+    const blob = new Blob([`${doc.activityName}`], { type: 'text/plain' })
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
@@ -53,143 +51,127 @@ export default function AdminDocuments() {
 
   return (
     <AdminLayout title="Documents">
-      <main>
-        <div className="mb-6">
-          <p className="text-sm font-semibold text-indigo-700">Administration</p>
-          <h2 className="mt-2 text-2xl font-bold">Approved Certificates &amp; Documents</h2>
-          <p className="mt-1 text-sm text-slate-500">
-            Approved certificates across the portal. Unapproved submissions remain hidden until verified by their approving authority.
-          </p>
-        </div>
+      <main className="space-y-5">
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Approved Certificates</h2>
 
-        <section className="mb-5 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:grid-cols-2 xl:grid-cols-5">
+        <section className="grid gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 sm:grid-cols-2 lg:grid-cols-5">
           <label className="relative sm:col-span-2">
-            <span className="sr-only">Search documents</span>
+            <span className="sr-only">Search</span>
             <Search size={16} className="absolute left-3 top-3 text-slate-400" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              className="h-10 w-full rounded-xl border border-slate-200 pl-9 pr-3 text-sm"
+              placeholder="Search..."
+              className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 pl-9 pr-3 text-sm outline-none"
             />
           </label>
           <select
             aria-label="Document type"
             value={type}
             onChange={(e) => setType(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
+            className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 px-3 text-sm"
           >
             <option>All</option>
             {[...new Set(docs.map((d) => d.type))].map((item) => (
               <option key={item}>{item}</option>
             ))}
           </select>
-          <select
-            aria-label="Document status"
-            value={status}
-            onChange={(e) => setStatus(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 px-3 text-sm"
-          >
-            <option>All</option>
-            <option value="Verified">Verified</option>
-          </select>
-          <label className="text-xs text-slate-500">
-            Uploaded from
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2"
-            />
-          </label>
-          <label className="text-xs text-slate-500">
-            Uploaded to
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className="mt-1 h-9 w-full rounded-lg border border-slate-200 px-2"
-            />
-          </label>
+          <input
+            aria-label="From date"
+            type="date"
+            value={from}
+            onChange={(e) => setFrom(e.target.value)}
+            className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 px-2 text-sm"
+          />
+          <input
+            aria-label="To date"
+            type="date"
+            value={to}
+            onChange={(e) => setTo(e.target.value)}
+            className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 px-2 text-sm"
+          />
         </section>
 
-        <section className="overflow-x-auto rounded-2xl border border-slate-200 bg-white">
-          <table className="w-full min-w-[760px] text-left">
-            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-              <tr>
-                {['Student', 'Activity', 'File', 'Type', 'Uploaded Date', 'Status', 'Actions'].map((x) => (
-                  <th key={x} className="px-4 py-3">{x}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
-              {visible.map((d) => (
-                <tr key={d.id} className="hover:bg-slate-50/70 transition-colors">
-                  <td className="px-4 py-4 text-sm font-medium">
-                    <p className="font-bold text-slate-900">{d.studentName}</p>
-                    <p className="text-xs text-slate-500">
-                      {d.rollNo ? `Roll: ${d.rollNo}` : ''} {d.prn ? `· PRN: ${d.prn}` : ''}
-                    </p>
-                  </td>
-                  <td className="px-4 py-4 text-sm">{d.activityName}</td>
-                  <td className="px-4 py-4 text-sm">
-                    <span className="inline-flex items-center gap-2">
-                      <FileText size={16} />
-                      {d.fileName}
-                    </span>
-                  </td>
-                  <td className="px-4 py-4 text-sm">{d.type}</td>
-                  <td className="px-4 py-4 text-sm">{d.uploadedAt}</td>
-                  <td className="px-4 py-4">
-                    <StatusBadge status={d.status} />
-                  </td>
-                  <td className="px-4 py-4">
-                    <div className="flex gap-2">
-                      <Button variant="secondary" onClick={() => setSelected(d)}>
-                        <Eye size={15} /> View
-                      </Button>
-                      <Button variant="secondary" onClick={() => download(d)}>
-                        <Download size={15} /> Download
-                      </Button>
-                      <Button variant="danger" onClick={() => setConfirm(d)}>
-                        <Trash2 size={15} />
-                      </Button>
-                    </div>
-                  </td>
+        <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60">
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
+                <tr>
+                  {['Name', 'Activity', 'File', 'Type', 'Date', 'Status', 'Actions'].map((x) => (
+                    <th key={x} className="px-4 py-3">{x}</th>
+                  ))}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
+                {visible.map((d) => (
+                  <tr key={d.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-700/30">
+                    <td className="px-4 py-4 text-sm">
+                      <p className="font-bold text-slate-900 dark:text-slate-100">{d.studentName}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">{d.prn || d.rollNo}</p>
+                    </td>
+                    <td className="px-4 py-4 text-sm text-slate-800 dark:text-slate-200">{d.activityName}</td>
+                    <td className="px-4 py-4 text-sm">
+                      <span className="inline-flex items-center gap-2 text-slate-700 dark:text-slate-300">
+                        <FileText size={16} />{d.fileName}
+                      </span>
+                    </td>
+                    <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">{d.type}</td>
+                    <td className="px-4 py-4 text-sm text-slate-500 dark:text-slate-400">{d.uploadedAt}</td>
+                    <td className="px-4 py-4"><StatusBadge status={d.status} /></td>
+                    <td className="px-4 py-4">
+                      <div className="flex gap-2">
+                        <Button variant="secondary" onClick={() => setSelected(d)}><Eye size={15} /> View</Button>
+                        <Button variant="secondary" onClick={() => download(d)}><Download size={15} /> Download</Button>
+                        <Button variant="danger" onClick={() => setConfirm(d)} aria-label="Delete"><Trash2 size={15} /></Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Mobile Cards */}
+          <div className="divide-y divide-slate-100 dark:divide-slate-700 md:hidden">
+            {visible.map((d) => (
+              <article key={d.id} className="space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{d.activityName}</p>
+                    <p className="text-xs text-slate-500 dark:text-slate-400">{d.studentName} &bull; {d.uploadedAt}</p>
+                  </div>
+                  <StatusBadge status={d.status} />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="secondary" onClick={() => setSelected(d)} className="text-xs"><Eye size={14} /> View</Button>
+                  <Button variant="secondary" onClick={() => download(d)} className="text-xs"><Download size={14} /> Download</Button>
+                  <Button variant="danger" onClick={() => setConfirm(d)} className="text-xs"><Trash2 size={14} /></Button>
+                </div>
+              </article>
+            ))}
+          </div>
+
           {!visible.length && (
-            <p className="p-10 text-center text-sm text-slate-500">No documents match these filters.</p>
+            <p className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">No approved certificates.</p>
           )}
         </section>
 
-        {/* Preview Modal */}
-        <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title="Document Preview">
-          <div className="rounded-xl bg-slate-50 p-6 text-center">
-            <FileText className="mx-auto text-indigo-600" size={34} />
-            <p className="mt-3 font-semibold">{selected?.fileName}</p>
-            <p className="mt-1 text-sm text-slate-500">
-              {selected?.studentName} · {selected?.activityName}
-            </p>
+        <Modal open={Boolean(selected)} onClose={() => setSelected(null)} title="Preview">
+          <div className="rounded-xl bg-slate-50 dark:bg-slate-800 p-5 text-center">
+            <FileText className="mx-auto text-indigo-600" size={32} />
+            <p className="mt-3 font-semibold text-slate-900 dark:text-slate-100">{selected?.fileName}</p>
+            <p className="mt-1 text-sm text-slate-500">{selected?.studentName} · {selected?.activityName}</p>
             {selected?.fileUrl && selected.fileUrl.startsWith('data:image/') && (
-              <img
-                src={selected.fileUrl}
-                alt="Certificate preview"
-                className="mt-4 mx-auto max-h-80 rounded-lg border border-slate-200"
-              />
-            )}
-            {(!selected?.fileUrl || !selected.fileUrl.startsWith('data:')) && (
-              <p className="mt-4 text-xs text-slate-400">No preview available. Use Download to view the file.</p>
+              <img src={selected.fileUrl} alt="Certificate preview" className="mt-4 mx-auto max-h-80 rounded-lg border border-slate-200" />
             )}
           </div>
         </Modal>
 
-        {/* Delete Confirmation Modal */}
         <Modal
           open={Boolean(confirm)}
           onClose={() => setConfirm(null)}
-          title="Remove document?"
+          title="Delete Certificate?"
           actions={
             <>
               <Button variant="secondary" onClick={() => setConfirm(null)}>Cancel</Button>
@@ -211,13 +193,13 @@ export default function AdminDocuments() {
                   setConfirm(null)
                 }}
               >
-                Delete Certificate
+                Delete
               </Button>
             </>
           }
         >
-          <p className="text-sm text-slate-600">
-            Are you sure you want to remove <strong>{confirm?.fileName}</strong> from the document list?
+          <p className="text-sm text-slate-600 dark:text-slate-300">
+            Delete <strong>{confirm?.fileName}</strong>?
           </p>
         </Modal>
       </main>

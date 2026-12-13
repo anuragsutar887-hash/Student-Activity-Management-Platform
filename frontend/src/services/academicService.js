@@ -4,11 +4,11 @@
  */
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
 
-const CLASSES_KEY = 'itvertex-academic-classes-v1'
-const ASSIGNMENTS_KEY = 'itvertex-staff-assignments-v1'
-const MEMBERSHIPS_KEY = 'itvertex-class-memberships-v1'
-const AUDIT_KEY = 'itvertex-audit-logs-v1'
-const STAFF_ACCOUNTS_KEY = 'itvertex-staff-accounts-v1'
+const CLASSES_KEY = 'itvertex-academic-classes-v2'
+const ASSIGNMENTS_KEY = 'itvertex-staff-assignments-v2'
+const MEMBERSHIPS_KEY = 'itvertex-class-memberships-v2'
+const AUDIT_KEY = 'itvertex-audit-logs-v2'
+const STAFF_ACCOUNTS_KEY = 'itvertex-staff-accounts-v2'
 
 // Purge legacy keys
 try {
@@ -18,6 +18,11 @@ try {
     'itpulse-class-memberships-v1',
     'itpulse-audit-logs-v1',
     'itpulse-extra-staff-v1',
+    'itvertex-academic-classes-v1',
+    'itvertex-staff-assignments-v1',
+    'itvertex-class-memberships-v1',
+    'itvertex-audit-logs-v1',
+    'itvertex-staff-accounts-v1',
   ].forEach((k) => localStorage.removeItem(k))
 } catch {
   // ignore
@@ -49,13 +54,24 @@ const SEED_CLASSES = [
   { id: 4, academic_session: '2026-27', year_level: 'Final Year', department: 'Information Technology', division: null, status: 'Active', created_at: new Date().toISOString() },
 ]
 
-// ─── Trial Seed: Strictly 1 Staff Account, 1 Batch Assignment, 1 Student Enrollment ───
+// ─── Trial Seed: 2 Staff Accounts, 2 Batch Assignments, 4 Student Enrollments ───
 const SEED_STAFF = [
   {
     id: 201,
     name: 'Dr. P. K. Deshmukh',
     email: 'staff@itvertex.edu',
     password: 'Staff@2026',
+    department: 'Information Technology',
+    designation: 'Batch Coordinator',
+    role: 'staff',
+    status: 'Active',
+    created_at: new Date().toISOString(),
+  },
+  {
+    id: 202,
+    name: 'Prof. Neha Joshi',
+    email: 'staff2@itvertex.edu',
+    password: 'Staff2@2026',
     department: 'Information Technology',
     designation: 'Batch Coordinator',
     role: 'staff',
@@ -75,7 +91,19 @@ const SEED_ASSIGNMENTS = [
     assigned_at: new Date().toISOString(),
     revoked_at: null,
     revoked_by: null,
-    notes: 'Initial trial batch coordinator',
+    notes: 'SY IT (Div C) Coordinator',
+  },
+  {
+    id: 2,
+    staff_email: 'staff2@itvertex.edu',
+    staff_name: 'Prof. Neha Joshi',
+    class_id: 3,
+    status: 'Active',
+    assigned_by: 'admin@itvertex.edu',
+    assigned_at: new Date().toISOString(),
+    revoked_at: null,
+    revoked_by: null,
+    notes: 'TY IT Coordinator',
   },
 ]
 
@@ -91,7 +119,46 @@ const SEED_MEMBERSHIPS = [
     enrolled_at: new Date().toISOString(),
     removed_at: null,
     removed_by: null,
-    notes: 'Trial student enrollment',
+    notes: '',
+  },
+  {
+    id: 2,
+    student_prn: '112103061',
+    student_name: 'Priya Sharma',
+    student_email: 'student2@itvertex.edu',
+    class_id: 2,
+    status: 'Active',
+    enrolled_by: 'admin@itvertex.edu',
+    enrolled_at: new Date().toISOString(),
+    removed_at: null,
+    removed_by: null,
+    notes: '',
+  },
+  {
+    id: 3,
+    student_prn: '112103062',
+    student_name: 'Rohan Patil',
+    student_email: 'student3@itvertex.edu',
+    class_id: 2,
+    status: 'Active',
+    enrolled_by: 'admin@itvertex.edu',
+    enrolled_at: new Date().toISOString(),
+    removed_at: null,
+    removed_by: null,
+    notes: '',
+  },
+  {
+    id: 4,
+    student_prn: '112103063',
+    student_name: 'Sneha Kulkarni',
+    student_email: 'student4@itvertex.edu',
+    class_id: 3,
+    status: 'Active',
+    enrolled_by: 'admin@itvertex.edu',
+    enrolled_at: new Date().toISOString(),
+    removed_at: null,
+    removed_by: null,
+    notes: '',
   },
 ]
 

@@ -33,11 +33,7 @@ export default function StudentSubmissions() {
     <StaffLayout title="Student Submissions">
       <main>
         <div className="mb-6">
-          <p className="text-sm font-semibold text-indigo-700 dark:text-indigo-400">Staff workspace</p>
-          <h2 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">Batch Student Submissions</h2>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Review activity submissions from students in your assigned batches.
-          </p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Student Submissions</h2>
         </div>
         <div className="mb-4 flex items-center gap-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3">
           <Search size={17} className="text-slate-400" />

@@ -201,19 +201,14 @@ export default function VerifyActivity() {
               </dl>
             </section>
 
-            {/* Documents & Certificate (Strictly hidden unless authorized reviewer or Verified) */}
-            <section className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-6 shadow-sm">
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Certificate &amp; Evidence File</h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                Certificates stay hidden from everyone until approved by the {getApprovingAuthority(activity) === 'admin' ? 'Administrator' : 'Batch Staff Coordinator'}.
-              </p>
+            {/* Documents & Certificate */}
+            <section className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5 sm:p-6 shadow-sm">
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Certificate</h2>
 
               {!canInspectCertificate ? (
                 <div className="mt-4 flex items-center gap-3 rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 p-4 text-xs text-amber-800 dark:text-amber-300 font-semibold">
                   <Lock size={16} className="shrink-0" />
-                  <span>
-                    Certificate hidden: Only the designated approving authority ({getApprovingAuthority(activity) === 'admin' ? 'Administrator' : 'assigned batch staff'}) can inspect or approve this submission.
-                  </span>
+                  <span>Locked ({getApprovingAuthority(activity) === 'admin' ? 'Admin' : 'Staff'} approval required)</span>
                 </div>
               ) : activity.certificate ? (
                 <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-indigo-100 dark:border-indigo-900 bg-indigo-50/40 dark:bg-indigo-900/20 p-4">
@@ -221,33 +216,25 @@ export default function VerifyActivity() {
                     <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-white">
                       <FileText size={18} />
                     </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-bold text-indigo-950 dark:text-indigo-200">{activity.certificate}</p>
-                      <p className="text-xs text-indigo-700 dark:text-indigo-400">Inspect proof against criteria before decision</p>
-                    </div>
+                    <p className="truncate text-sm font-bold text-indigo-950 dark:text-indigo-200">{activity.certificate}</p>
                   </div>
                   <Button onClick={() => setCertModalOpen(true)} className="gap-1.5 text-xs py-1.5">
-                    <Eye size={14} /> Inspect Certificate
+                    <Eye size={14} /> View Certificate
                   </Button>
                 </div>
               ) : (
                 <div className="mt-4 rounded-2xl bg-slate-50 dark:bg-slate-700/50 p-4 text-xs text-slate-500 dark:text-slate-400">
-                  No certificate file is attached to this record.
+                  No file attached.
                 </div>
               )}
             </section>
 
             {/* Criteria Checklist + Decision Panel */}
-            <section className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-6 shadow-sm space-y-5">
+            <section className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5 sm:p-6 shadow-sm space-y-5">
               <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-                <div>
-                  <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
-                    <CheckSquare size={17} className="text-indigo-600" /> Verification Criteria &amp; Decision
-                  </h2>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                    Evaluate against criteria before approving or rejecting.
-                  </p>
-                </div>
+                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100 flex items-center gap-2">
+                  <CheckSquare size={17} className="text-indigo-600" /> Verification Criteria
+                </h2>
                 {reviewBlocked ? (
                   <div className="rounded-2xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 p-3 text-xs text-amber-800 dark:text-amber-300 font-semibold">
                     {isSelfReview

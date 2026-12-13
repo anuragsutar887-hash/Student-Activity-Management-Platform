@@ -36,26 +36,24 @@ export default function StaffActivityList({ status }) {
     <StaffLayout title={title}>
       <main>
         <div className="mb-6">
-          <p className="text-sm font-semibold text-indigo-700">Staff workspace</p>
-          <h2 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{title}</h2>
-          <p className="mt-1 text-sm text-slate-500">Review student activity records in your assigned batches.</p>
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{title}</h2>
         </div>
-        <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Card title={status === 'All' ? 'Awaiting review' : `${status} total`} value={activities.length} description="Matching batch records" Icon={Icon} />
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <Card title={status === 'All' ? 'Pending' : status} value={activities.length} Icon={Icon} />
           {status === 'Verified' && (
             <>
-              <Card title="Verified this month" value={activities.filter((a) => a.verified_at?.slice(0, 7) === new Date().toISOString().slice(0, 7)).length} description="Approved during this month" Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700" />
-              <Card title="Top category" value={mostCommon('category')} description="Most common among verified" Icon={BadgeCheck} />
-              <Card title="Top student" value={mostCommon('student_name')} description="Most verified entries" Icon={BadgeCheck} />
+              <Card title="This Month" value={activities.filter((a) => a.verified_at?.slice(0, 7) === new Date().toISOString().slice(0, 7)).length} Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700" />
+              <Card title="Top Category" value={mostCommon('category')} Icon={BadgeCheck} />
+              <Card title="Top Student" value={mostCommon('student_name')} Icon={BadgeCheck} />
             </>
           )}
           {status === 'All' && (
-            <Card title="Students represented" value={new Set(activities.map((a) => a.student_id)).size} description="Unique batch students" Icon={Icon} />
+            <Card title="Students" value={new Set(activities.map((a) => a.student_id)).size} Icon={Icon} />
           )}
         </div>
         <ActivityBrowser
           activities={activities}
-          title={status === 'All' ? 'Pending activities' : `${status} activities`}
+          title={status === 'All' ? 'Pending' : status}
           showReason={status === 'Rejected'}
           reviewActions={status === 'All' || status === 'Pending'}
         />

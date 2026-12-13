@@ -140,12 +140,9 @@ export default function AcademicGroups() {
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Academic Groups</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Manage academic classes, enroll students, and view assignments</p>
-          </div>
-          <button id="btn-create-group" type="button" onClick={() => { setFormError(''); setCreateOpen(true) }} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition">
-            <Plus size={16} /> Create Group
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Academic Batches</h1>
+          <button id="btn-create-group" type="button" onClick={() => { setFormError(''); setCreateOpen(true) }} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition w-full sm:w-auto">
+            <Plus size={16} /> Create Batch
           </button>
         </div>
 

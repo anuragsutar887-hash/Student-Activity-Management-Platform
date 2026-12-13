@@ -10,9 +10,9 @@ function safeSupabaseQuery(query) {
     .catch((err) => console.warn('Supabase query exception:', err))
 }
 
-const STUDENTS_KEY = 'itvertex-students-v1'
-const DEPTS_KEY = 'itvertex-depts-v1'
-const CATS_KEY = 'itvertex-cats-v1'
+const STUDENTS_KEY = 'itvertex-students-v2'
+const DEPTS_KEY = 'itvertex-depts-v2'
+const CATS_KEY = 'itvertex-cats-v2'
 
 // Purge legacy demo keys
 try {
@@ -27,12 +27,15 @@ try {
     'itpulse-students-store-v9',
     'itpulse-students-store-v10',
     'itpulse-staff-store-v6',
+    'itvertex-students-v1',
+    'itvertex-depts-v1',
+    'itvertex-cats-v1',
   ].forEach((k) => localStorage.removeItem(k))
 } catch {
   // localStorage might be unavailable
 }
 
-// ─── Trial Seed: Strictly 1 Student Account ───
+// ─── Trial Seed: 4 Student Accounts ───
 const SEED_STUDENTS = [
   {
     id: '112103060',
@@ -44,6 +47,45 @@ const SEED_STUDENTS = [
     password: 'Student@2026',
     department: 'Information Technology',
     year: '2nd Year',
+    status: 'Active',
+    ban_reason: '',
+  },
+  {
+    id: '112103061',
+    roll_no: 'C61',
+    prn: '112103061',
+    default_prn: '112103061',
+    name: 'Priya Sharma',
+    email: 'student2@itvertex.edu',
+    password: 'Student2@2026',
+    department: 'Information Technology',
+    year: '2nd Year',
+    status: 'Active',
+    ban_reason: '',
+  },
+  {
+    id: '112103062',
+    roll_no: 'C62',
+    prn: '112103062',
+    default_prn: '112103062',
+    name: 'Rohan Patil',
+    email: 'student3@itvertex.edu',
+    password: 'Student3@2026',
+    department: 'Information Technology',
+    year: '2nd Year',
+    status: 'Active',
+    ban_reason: '',
+  },
+  {
+    id: '112103063',
+    roll_no: 'C63',
+    prn: '112103063',
+    default_prn: '112103063',
+    name: 'Sneha Kulkarni',
+    email: 'student4@itvertex.edu',
+    password: 'Student4@2026',
+    department: 'Information Technology',
+    year: '3rd Year',
     status: 'Active',
     ban_reason: '',
   },
@@ -271,7 +313,7 @@ export function deactivateStudent(id) {
 // Re-export staff helpers from academicService / storage for compatibility
 export function getStaff() {
   try {
-    const raw = localStorage.getItem('itvertex-staff-accounts-v1')
+    const raw = localStorage.getItem('itvertex-staff-accounts-v2')
     const parsed = raw ? JSON.parse(raw) : null
     if (Array.isArray(parsed) && parsed.length > 0) return parsed
   } catch {
@@ -282,6 +324,15 @@ export function getStaff() {
       id: 201,
       name: 'Dr. P. K. Deshmukh',
       email: 'staff@itvertex.edu',
+      department: 'Information Technology',
+      designation: 'Batch Coordinator',
+      role: 'staff',
+      status: 'Active',
+    },
+    {
+      id: 202,
+      name: 'Prof. Neha Joshi',
+      email: 'staff2@itvertex.edu',
       department: 'Information Technology',
       designation: 'Batch Coordinator',
       role: 'staff',
@@ -305,7 +356,7 @@ export function saveStaff(person) {
   const next = exists
     ? list.map((item) => (String(item.id) === String(person.id) ? { ...item, ...record } : item))
     : [...list, record]
-  saveToStorage('itvertex-staff-accounts-v1', next)
+  saveToStorage('itvertex-staff-accounts-v2', next)
   return record
 }
 

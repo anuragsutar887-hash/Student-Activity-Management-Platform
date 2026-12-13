@@ -256,10 +256,7 @@ export default function MyGroups() {
     <StaffLayout title="My Batch & Students">
       <div className="space-y-6">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">My Batch &amp; Student Control</h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Add, ban, unban, or delete students in your assigned batches.
-          </p>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">My Batch</h1>
         </div>
 
         {notice && (
@@ -270,12 +267,9 @@ export default function MyGroups() {
         )}
 
         {myClasses.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-12 text-center">
-            <BookOpen className="mx-auto mb-3 text-slate-300" size={40} />
-            <h3 className="font-semibold text-slate-700 dark:text-slate-300">No batch assignments</h3>
-            <p className="mt-1 text-sm text-slate-400">
-              You do not currently have access to any batch. Contact the Administrator to allot a batch.
-            </p>
+          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-10 text-center">
+            <BookOpen className="mx-auto mb-3 text-slate-300" size={36} />
+            <h3 className="font-semibold text-slate-700 dark:text-slate-300">No assigned batch</h3>
           </div>
         ) : (
           <div className="grid gap-6 lg:grid-cols-5">

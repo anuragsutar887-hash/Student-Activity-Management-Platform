@@ -61,13 +61,10 @@ export default function AllActivities() {
     <StudentLayout title="All Activities">
       <main className="space-y-6">
         {/* Page Header */}
-        <div className="flex flex-col gap-1">
-          <h1 className="text-xl font-bold text-slate-900 dark:text-slate-100">
-            All Approved Activities
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
+            All Activities ({filtered.length})
           </h1>
-          <p className="text-sm text-slate-500 dark:text-slate-400">
-            {filtered.length} verified activit{filtered.length === 1 ? 'y' : 'ies'} across the IT department
-          </p>
         </div>
 
         {/* Filters */}

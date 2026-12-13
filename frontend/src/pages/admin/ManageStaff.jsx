@@ -196,17 +196,14 @@ export default function ManageStaff() {
       <div className="space-y-6">
         {/* Header */}
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Staff & Permissions</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Manage faculty accounts and authorize academic group access</p>
-          </div>
+          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Staff &amp; Batch Access</h1>
           <button
             id="btn-add-staff"
             type="button"
             onClick={() => { setForm({ name: '', email: '', password: 'Staff@2026', department: 'Information Technology', designation: 'Batch Coordinator' }); setFormError(''); setAddStaffOpen(true) }}
-            className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition"
+            className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 transition w-full sm:w-auto"
           >
-            <UserPlus size={16} /> Add Staff Member
+            <UserPlus size={16} /> Add Staff
           </button>
         </div>
 
@@ -443,12 +440,9 @@ export default function ManageStaff() {
       </Modal>
 
       {/* Switch Staff Access Modal */}
-      <Modal open={switchOpen} onClose={() => setSwitchOpen(false)} title="Switch Batch Access to Another Staff">
+      <Modal open={switchOpen} onClose={() => setSwitchOpen(false)} title="Switch Batch Access">
         <form onSubmit={handleSwitchAccess} className="space-y-4 p-4">
           {formError && <p className="rounded-xl bg-rose-50 dark:bg-rose-900/20 p-3 text-sm text-rose-700 dark:text-rose-300">{formError}</p>}
-          <p className="text-xs text-slate-500 dark:text-slate-400">
-            Transfer access from <strong>{selectedAssignment?.staff_name}</strong> to another active staff member. The previous staff member will lose access immediately.
-          </p>
           <div>
             <label className={labelClass}>New Batch Staff *</label>
             <select

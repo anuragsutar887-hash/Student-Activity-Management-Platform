@@ -125,7 +125,6 @@ export default function ActivityDetails() {
                         <p className="text-sm font-bold text-indigo-950 dark:text-indigo-200">
                           {activity.certificate || `${activity.name.toLowerCase().replaceAll(' ', '-')}-certificate.pdf`}
                         </p>
-                        <p className="text-xs text-indigo-700 dark:text-indigo-300">Approved &amp; authenticated achievement document</p>
                       </div>
                     </div>
                     <div className="flex gap-2">
@@ -138,8 +137,7 @@ export default function ActivityDetails() {
                   <div className="flex items-center gap-3 rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/60 dark:bg-amber-950/30 p-4 text-xs text-amber-800 dark:text-amber-300">
                     <Lock size={16} className="shrink-0" />
                     <span>
-                      Certificate is hidden until approved by the{' '}
-                      <strong>{getApprovingAuthority(activity) === 'admin' ? 'Administrator' : 'Batch Staff Coordinator'}</strong>.
+                      Locked ({getApprovingAuthority(activity) === 'admin' ? 'Admin' : 'Staff'} approval required)
                     </span>
                   </div>
                 )}

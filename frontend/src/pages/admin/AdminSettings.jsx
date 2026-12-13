@@ -129,23 +129,17 @@ export default function AdminSettings() {
   return (
     <AdminLayout title="Settings & User Permissions">
       <main className="mx-auto max-w-5xl">
-        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Administration</p>
-            <h1 className="mt-1 text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
-              Platform Settings &amp; User Permissions
-            </h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Role-based access control (RBAC), verification rules, and system data management.
-            </p>
-          </div>
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
+            Settings &amp; Permissions
+          </h1>
           <button
             type="button"
             onClick={() => setResetModalOpen(true)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 transition"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3.5 py-2 text-xs font-bold text-rose-700 dark:text-rose-300 hover:bg-rose-100 transition w-full sm:w-auto"
           >
             <RotateCcw size={14} />
-            Reset Database
+            Reset Data
           </button>
         </div>
 
@@ -156,48 +150,40 @@ export default function AdminSettings() {
           </div>
         )}
 
-        {/* User Permissions Section (Role-Based Access Control) */}
+        {/* User Permissions Section */}
         <section className="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm mb-8">
-          <div className="border-b border-slate-100 dark:border-slate-800 p-6">
+          <div className="border-b border-slate-100 dark:border-slate-800 p-4 sm:p-6">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400">
                 <ShieldCheck size={18} />
               </span>
-              <div>
-                <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">User Permissions Matrix</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Configure role privileges for Student, Staff, and Admin</p>
-              </div>
+              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Permissions</h2>
             </div>
           </div>
 
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[650px] text-left text-sm">
+          <div className="hidden md:block overflow-x-auto">
+            <table className="w-full min-w-[600px] text-left text-sm">
               <thead className="border-b border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-800/60 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <tr>
-                  <th className="px-6 py-3.5">Capability / Permission</th>
+                  <th className="px-6 py-3.5">Permission</th>
                   <th className="px-4 py-3.5 text-center">Student</th>
                   <th className="px-4 py-3.5 text-center">Staff</th>
                   <th className="px-4 py-3.5 text-center">Admin</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
-                {permissionLabels.map(({ key, label, desc }) => (
-                  <tr key={key} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40 transition-colors">
-                    <td className="px-6 py-3.5">
-                      <span className="font-semibold text-slate-900 dark:text-slate-100 block">{label}</span>
-                      <span className="text-[11px] text-slate-400 dark:text-slate-500">{desc}</span>
-                    </td>
+                {permissionLabels.map(({ key, label }) => (
+                  <tr key={key} className="hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
+                    <td className="px-6 py-3.5 font-semibold text-slate-900 dark:text-slate-100">{label}</td>
                     {['student', 'staff', 'admin'].map((r) => (
                       <td key={r} className="px-4 py-3.5 text-center">
-                        <label className="inline-flex cursor-pointer items-center justify-center">
-                          <input
-                            type="checkbox"
-                            checked={Boolean(permissions[r]?.[key])}
-                            disabled={r === 'admin' && key === 'system_config'}
-                            onChange={() => togglePermission(r, key)}
-                            className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer accent-indigo-700"
-                          />
-                        </label>
+                        <input
+                          type="checkbox"
+                          checked={Boolean(permissions[r]?.[key])}
+                          disabled={r === 'admin' && key === 'system_config'}
+                          onChange={() => togglePermission(r, key)}
+                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 cursor-pointer accent-indigo-700"
+                        />
                       </td>
                     ))}
                   </tr>
@@ -205,27 +191,44 @@ export default function AdminSettings() {
               </tbody>
             </table>
           </div>
+
+          {/* Mobile Permissions Cards */}
+          <div className="divide-y divide-slate-100 dark:divide-slate-800 md:hidden">
+            {permissionLabels.map(({ key, label }) => (
+              <div key={key} className="p-4 space-y-2.5">
+                <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{label}</p>
+                <div className="grid grid-cols-3 gap-2 text-xs">
+                  {['student', 'staff', 'admin'].map((r) => (
+                    <label key={r} className="flex items-center gap-1.5 capitalize text-slate-600 dark:text-slate-300">
+                      <input
+                        type="checkbox"
+                        checked={Boolean(permissions[r]?.[key])}
+                        disabled={r === 'admin' && key === 'system_config'}
+                        onChange={() => togglePermission(r, key)}
+                        className="h-4 w-4 rounded border-slate-300 accent-indigo-700"
+                      />
+                      {r}
+                    </label>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
         {/* System Policies */}
-        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm mb-8">
+        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm mb-8">
           <div className="flex items-center gap-2.5 mb-4">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400">
               <SlidersHorizontal size={18} />
             </span>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Verification Policies &amp; Preferences</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Configure global workflow and verification behaviors</p>
-            </div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Policies</h2>
           </div>
 
           <div className="divide-y divide-slate-100 dark:divide-slate-800">
-            {initialToggles.map(([name, description]) => (
-              <div key={name} className="flex items-center justify-between gap-4 py-4">
-                <div>
-                  <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{name}</h3>
-                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{description}</p>
-                </div>
+            {initialToggles.map(([name]) => (
+              <div key={name} className="flex items-center justify-between gap-4 py-3.5">
+                <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">{name}</h3>
                 <button
                   type="button"
                   role="switch"
@@ -233,16 +236,16 @@ export default function AdminSettings() {
                   aria-label={name}
                   onClick={() => {
                     setToggles({ ...toggles, [name]: !toggles[name] })
-                    setMessage(`Policy "${name}" preference saved.`)
-                    window.setTimeout(() => setMessage(''), 3000)
+                    setMessage('Saved.')
+                    window.setTimeout(() => setMessage(''), 2500)
                   }}
-                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600 focus:ring-offset-2 ${
+                  className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${
                     toggles[name] ? 'bg-indigo-600' : 'bg-slate-300 dark:bg-slate-700'
                   }`}
                 >
                   <span
                     aria-hidden="true"
-                    className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-md ring-0 transition-transform duration-200 ease-in-out ${
+                    className={`pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-md transition-transform ${
                       toggles[name] ? 'translate-x-5' : 'translate-x-0'
                     }`}
                   />
@@ -252,16 +255,13 @@ export default function AdminSettings() {
           </div>
         </section>
 
-        {/* Activity Categories Preview */}
-        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
+        {/* Activity Categories */}
+        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm">
           <div className="flex items-center gap-2.5 mb-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400">
               <Tags size={18} />
             </span>
-            <div>
-              <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Active Activity Categories</h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">Configured taxonomy for student submissions</p>
-            </div>
+            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Categories</h2>
           </div>
           <div className="mt-4 flex flex-wrap gap-2">
             {categories.map((c) => (

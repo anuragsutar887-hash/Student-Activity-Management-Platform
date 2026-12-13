@@ -123,12 +123,9 @@ export default function StaffAddCertificate() {
           </button>
 
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl flex items-center gap-2.5">
-            <FilePlus2 className="text-indigo-600 dark:text-amber-400" size={26} />
-            Add Certificate (Staff Submission)
+            <FilePlus2 className="text-indigo-600 dark:text-amber-400 shrink-0" size={24} />
+            Add Certificate
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Certificates added by staff require Administrator approval and remain hidden from everyone until approved.
-          </p>
         </div>
 
         {message && (
@@ -294,11 +291,8 @@ export default function StaffAddCertificate() {
         </form>
 
         {/* Staff's Own Submitted Certificates */}
-        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
-          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">My Submitted Certificates ({mySubmissions.length})</h2>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Certificates remain locked until approved by the Administrator.
-          </p>
+        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm">
+          <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Submitted Certificates ({mySubmissions.length})</h2>
 
           {mySubmissions.length === 0 ? (
             <p className="mt-4 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-xs text-slate-400">

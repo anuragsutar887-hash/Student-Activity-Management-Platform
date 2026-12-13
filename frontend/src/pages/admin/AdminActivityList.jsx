@@ -54,19 +54,13 @@ export default function AdminActivityList({ mode = 'all' }) {
   return (
     <AdminLayout title={title}>
       <main>
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <p className="text-sm font-semibold text-indigo-700 dark:text-indigo-400">Administration</p>
-            <h2 className="mt-2 text-2xl font-bold text-slate-900 dark:text-slate-100">{title}</h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              Approve staff-submitted certificates, oversee records, or delete any certificate directly.
-            </p>
-          </div>
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+          <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{title}</h2>
           <div className="flex flex-wrap gap-2">
             {[
-              { id: 'all', label: 'All Submissions' },
-              { id: 'staff', label: `Staff Added (${pendingStaffCount} pending)` },
-              { id: 'student', label: 'Student Added' },
+              { id: 'all', label: 'All' },
+              { id: 'staff', label: `Staff (${pendingStaffCount})` },
+              { id: 'student', label: 'Students' },
             ].map((tab) => (
               <button
                 key={tab.id}
@@ -84,17 +78,16 @@ export default function AdminActivityList({ mode = 'all' }) {
           </div>
         </div>
 
-        <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mb-5 grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
           <Card
-            title={mode === 'verification' ? 'Pending Approvals' : 'Visible records'}
+            title={mode === 'verification' ? 'Pending' : 'Records'}
             value={mode === 'verification' ? all.filter((a) => a.status === 'Pending').length : activities.length}
-            description={`${pendingStaffCount} staff-submitted pending`}
             Icon={mode === 'verification' ? Clock3 : Activity}
             iconClass="bg-indigo-50 text-indigo-700"
           />
-          <Card title="Verified" value={verified} description="Approved certificates" Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700" />
-          <Card title="Rejected" value={rejected} description="Returned with feedback" Icon={Activity} iconClass="bg-rose-50 text-rose-700" />
-          <Card title="Average review time" value={average} description="Based on records with dates" Icon={Clock3} />
+          <Card title="Verified" value={verified} Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700" />
+          <Card title="Rejected" value={rejected} Icon={Activity} iconClass="bg-rose-50 text-rose-700" />
+          <Card title="Avg Review" value={average} Icon={Clock3} />
         </div>
 
         <ActivityBrowser

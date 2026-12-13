@@ -213,37 +213,30 @@ export default function StaffDashboard() {
     setSelectedGroup('All')
   }
 
-  const today = new Intl.DateTimeFormat('en-IN', { dateStyle: 'full' }).format(new Date())
-
   return (
-    <StaffLayout title="Faculty Verification Hub">
-      <main>
-        {/* Black Gold Elite Hero Section */}
-        <section className="dashboard-hero mb-7 flex flex-col justify-between gap-5 p-6 shadow-sm sm:flex-row sm:items-center sm:p-8">
-          <div>
-            <div className="flex items-center gap-2 mb-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-400/40 bg-amber-400/10 px-2.5 py-0.5 text-[10px] font-bold tracking-widest text-[#f5b544] uppercase">
-                INSTITUTIONAL CONSENSUS ENGINE &bull; ISO/NAAC TIER 1 NODE
-              </span>
-            </div>
-            <h1 className="text-2xl font-black tracking-tight text-white sm:text-3xl">
-              Faculty Verification Hub &amp; Accreditation Audit
+    <StaffLayout title="Staff Dashboard">
+      <main className="space-y-6">
+        {/* Hero */}
+        <section className="dashboard-hero flex flex-col justify-between gap-4 p-5 shadow-sm sm:flex-row sm:items-center sm:p-8">
+          <div className="min-w-0">
+            <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white truncate">
+              {currentUser?.name || 'Staff Dashboard'}
             </h1>
-            <p className="mt-1 text-xs sm:text-sm text-slate-300 font-mono">
-              Department of Information Technology &bull; Coordinator: {currentUser?.name || 'Dr. P. K. Deshmukh'} &bull; Assigned Cohort: B.Tech IT 2021-25
+            <p className="mt-1 text-xs text-slate-300 font-mono">
+              {myClasses.length} Assigned Batch{myClasses.length === 1 ? '' : 'es'}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Link
               to="/staff/groups"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/10 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/10 transition"
             >
               <Users size={14} />
-              Manage Batch Students
+              My Batch
             </Link>
             <Link
               to="/staff/reports"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-white backdrop-blur-xs hover:bg-white/10 transition"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/10 transition"
             >
               <FileBarChart size={14} />
               Reports
@@ -259,7 +252,7 @@ export default function StaffDashboard() {
         </section>
 
         {notice && (
-          <div className="mb-6 flex items-center justify-between rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+          <div className="flex items-center justify-between rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
             <span>{notice}</span>
             <button type="button" onClick={() => setNotice('')} className="text-emerald-600 hover:text-emerald-800">
               <X size={16} />
@@ -268,38 +261,31 @@ export default function StaffDashboard() {
         )}
 
         {/* Stats Grid */}
-        <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <Card title="Total Submissions" value={totalSubmissions} description="Across all departments" Icon={ClipboardList} />
-          <Card title="Pending Review" value={pendingCount} description="Awaiting staff action" Icon={Clock3} iconClass="bg-amber-50 text-amber-700" />
-          <Card title="Verified Activities" value={verifiedCount} description="Approved records" Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700" />
-          <Card title="Rejected / Revisions" value={rejectedCount} description="Returned with feedback" Icon={XCircle} iconClass="bg-rose-50 text-rose-700" />
+        <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+          <Card title="Total" value={totalSubmissions} Icon={ClipboardList} />
+          <Card title="Pending" value={pendingCount} Icon={Clock3} iconClass="bg-amber-50 text-amber-700" />
+          <Card title="Verified" value={verifiedCount} Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700" />
+          <Card title="Rejected" value={rejectedCount} Icon={XCircle} iconClass="bg-rose-50 text-rose-700" />
         </section>
 
-        {/* Staff Dashboard Table & Live Filters */}
-        <section className="mt-8 overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 shadow-sm">
-          <div className="border-b border-slate-100 dark:border-slate-700 p-5 sm:p-6">
+        {/* Verification Table & Filters */}
+        <section className="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 shadow-sm">
+          <div className="border-b border-slate-100 dark:border-slate-700 p-4 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Student Activity Verification Table</h2>
-                </div>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Filter by student, department, year and review status with 1-click verification
-                </p>
-              </div>
+              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">Submissions</h2>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={resetFilters}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700"
                 >
-                  <RotateCcw size={13} /> Reset Filters
+                  <RotateCcw size={13} /> Reset
                 </button>
                 <Link
                   to="/staff/submissions"
                   className="inline-flex items-center gap-1 rounded-xl bg-slate-100 dark:bg-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-600"
                 >
-                  All Submissions <ChevronRight size={13} />
+                  All <ChevronRight size={13} />
                 </Link>
               </div>
             </div>
@@ -385,8 +371,8 @@ export default function StaffDashboard() {
             </div>
           </div>
 
-          {/* Wireframe #4 Table: Student | Activity | Level | Status | Actions */}
-          <div className="overflow-x-auto">
+          {/* Desktop Table */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full min-w-[760px] text-left">
               <thead className="border-b border-slate-100 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
                 <tr>
@@ -490,26 +476,76 @@ export default function StaffDashboard() {
                 ) : (
                   <tr>
                     <td colSpan={7} className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                      No student submissions match the selected filters.
-                      <div className="mt-2">
-                        <button
-                          type="button"
-                          onClick={resetFilters}
-                          className="text-xs font-semibold text-indigo-700 hover:underline"
-                        >
-                          Clear filters to see all records
-                        </button>
-                      </div>
+                      No submissions found.
                     </td>
                   </tr>
                 )}
               </tbody>
             </table>
           </div>
+
+          {/* Mobile Cards */}
+          <div className="divide-y divide-slate-100 dark:divide-slate-700 md:hidden">
+            {filteredActivities.length > 0 ? (
+              filteredActivities.map((item) => (
+                <article key={item.id} className="space-y-3 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{item.name}</p>
+                      <p className="text-xs text-slate-500 dark:text-slate-400">
+                        {item.student_name} &bull; {item.level} &bull; {item.date}
+                      </p>
+                    </div>
+                    <StatusBadge status={item.status} />
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {canViewCertificate(item, currentUser, {
+                      inReviewQueue: true,
+                      isAuthorizedBatchStaff: isStaffAuthorizedForStudent(reviewerEmail, [item.prn, item.roll_no, item.student_id]),
+                    }) && item.certificate ? (
+                      <button
+                        type="button"
+                        onClick={() => setViewingCertActivity(item)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300"
+                      >
+                        <Award size={13} /> Proof
+                      </button>
+                    ) : null}
+                    {item.status === 'Pending' && !isReviewBlocked(item) && (
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => handleQuickVerify(item)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white"
+                        >
+                          <CheckCircle2 size={13} /> Verify
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleOpenReject(item)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-rose-50 dark:bg-rose-900/30 px-2.5 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300"
+                        >
+                          <XCircle size={13} /> Reject
+                        </button>
+                      </>
+                    )}
+                    <Link
+                      to={`/staff/verify/${item.id}`}
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"
+                    >
+                      Review <ExternalLink size={12} />
+                    </Link>
+                  </div>
+                </article>
+              ))
+            ) : (
+              <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">No submissions found.</p>
+            )}
+          </div>
         </section>
 
-        {/* Charts & Reporting Overview */}
-        <section className="mt-8 grid gap-5 xl:grid-cols-2">
+        {/* Charts */}
+        <section className="grid gap-5 xl:grid-cols-2">
           <ChartPanel title="Activities by Category">
             <ResponsiveContainer width="100%" height="100%">
               {categoryData.length > 0 ? (
@@ -645,9 +681,9 @@ export default function StaffDashboard() {
 
 function ChartPanel({ title, children }) {
   return (
-    <section className="rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-6 shadow-sm">
+    <section className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 sm:p-6 shadow-sm">
       <h3 className="mb-4 text-base font-bold text-slate-900 dark:text-slate-100">{title}</h3>
-      <div className="h-64 w-full">{children}</div>
+      <div className="h-64 w-full min-w-0">{children}</div>
     </section>
   )
 }

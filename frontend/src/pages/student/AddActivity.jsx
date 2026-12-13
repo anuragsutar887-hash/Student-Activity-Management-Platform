@@ -85,9 +85,7 @@ export default function AddActivity() {
     }
 
     setMessage(
-      intent === 'draft'
-        ? 'Draft saved successfully. You can return and complete it later.'
-        : 'Achievement submitted for verification! Your department coordinator has been notified.'
+      intent === 'draft' ? 'Draft saved.' : 'Submitted.'
     )
 
     window.setTimeout(() => navigate('/student/activities'), 650)
@@ -106,11 +104,8 @@ export default function AddActivity() {
 
         <div className="mb-6">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
-            {existing ? 'Edit Achievement Details' : 'Add New Achievement'}
+            {existing ? 'Edit Achievement' : 'Add Achievement'}
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Submit your co-curricular, extracurricular, technical, or academic achievement for college verification.
-          </p>
         </div>
 
         {existing?.status === 'Rejected' && existing.remarks && (
@@ -240,6 +235,7 @@ export default function AddActivity() {
               variant="secondary"
               disabled={Boolean(submitting)}
               onClick={() => navigate('/student/activities')}
+              className="w-full sm:w-auto"
             >
               Cancel
             </Button>
@@ -249,7 +245,7 @@ export default function AddActivity() {
               loading={submitting === 'draft'}
               disabled={Boolean(submitting)}
               onClick={() => handleAction('draft')}
-              className="gap-2"
+              className="w-full sm:w-auto gap-2"
             >
               <Save size={16} /> Save Draft
             </Button>
@@ -258,7 +254,7 @@ export default function AddActivity() {
               loading={submitting === 'submit'}
               disabled={Boolean(submitting)}
               onClick={() => handleAction('submit')}
-              className="gap-2"
+              className="w-full sm:w-auto gap-2"
             >
               <Send size={16} /> Submit
             </Button>

@@ -81,19 +81,15 @@ export default function StudentProfile() {
   return (
     <StudentLayout title="My Student Profile">
       <main className="mx-auto max-w-5xl">
-        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-400">Student Profile</p>
-            <h1 className="mt-1 text-2xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-3xl">My Academic Record</h1>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">Student identification, contact details, and certified achievements.</p>
-          </div>
+        <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-3xl">Profile</h1>
           <Button variant="secondary" onClick={() => {
             setName(student.name)
             setPrn(student.prn || student.default_prn || '')
             setDepartment(student.department || 'Information Technology')
             setYear(student.year === '3rd Year' ? '2nd Year' : (student.year || '2nd Year'))
             setEditing(true)
-          }} className="gap-2">
+          }} className="w-full sm:w-auto gap-2">
             <Pencil size={15} /> Edit Profile
           </Button>
         </div>
@@ -140,22 +136,19 @@ export default function StudentProfile() {
         </section>
 
         {/* Portfolio Stats */}
-        <section className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <Card title="Total Activities" value={activities.length} description="Across all categories" Icon={Medal} />
-          <Card title="Verified Achievements" value={verified.length} description="Approved credentials" Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" />
-          <Card title="Pending Review" value={pending.length} description="In verification queue" Icon={Clock3} iconClass="bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300" />
-          <Card title="Revision Needed" value={rejected.length} description="Requires attention" Icon={XCircle} iconClass="bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" />
+        <section className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+          <Card title="Total" value={activities.length} Icon={Medal} />
+          <Card title="Verified" value={verified.length} Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300" />
+          <Card title="Pending" value={pending.length} Icon={Clock3} iconClass="bg-amber-50 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300" />
+          <Card title="Rejected" value={rejected.length} Icon={XCircle} iconClass="bg-rose-50 text-rose-700 dark:bg-rose-950/60 dark:text-rose-300" />
         </section>
 
         {/* Verified Portfolio List */}
-        <section className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
+        <section className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm">
           <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Verified Achievement Portfolio</h2>
-              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Official college records eligible for placement and accreditation</p>
-            </div>
+            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Verified Certificates</h2>
             <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full">
-              {verified.length} Verified
+              {verified.length}
             </span>
           </div>
 
@@ -166,10 +159,10 @@ export default function StudentProfile() {
                   <div>
                     <span className="font-bold text-slate-900 dark:text-slate-100">{activity.name}</span>
                     <span className="block text-xs text-slate-500 dark:text-slate-400">
-                      {activity.category} · {activity.level} Level · {activity.date} · {activity.organizer}
+                      {activity.category} · {activity.level} · {activity.date}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
                       <Award size={14} />
                       {activity.achievement}
@@ -189,7 +182,7 @@ export default function StudentProfile() {
             </ul>
           ) : (
             <p className="mt-3 text-sm text-slate-500 dark:text-slate-400 py-6 text-center">
-              Verified achievements will appear here once approved by staff.
+              No verified certificates.
             </p>
           )}
         </section>
