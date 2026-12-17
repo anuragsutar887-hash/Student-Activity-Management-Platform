@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { X } from 'lucide-react'
 import { useLockBodyScroll } from '../../hooks/useLockBodyScroll.js'
 
@@ -12,33 +13,38 @@ export default function Modal({ open, onClose, title, children, actions }) {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [open, onClose])
 
-  if (!open) return null
-  return (
+  if (!open || typeof document === 'undefined') return null
+  return createPortal(
     <div
       role="presentation"
       onMouseDown={(event) => { if (event.target === event.currentTarget) onClose?.() }}
-      className="modal-backdrop-enter fixed inset-0 z-[70] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="modal-backdrop-enter fixed inset-0 z-[100] flex items-center justify-center overflow-y-auto bg-slate-950/75 p-4 backdrop-blur-sm"
     >
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="modal-title"
-        className="modal-panel-enter w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 shadow-xl sm:p-6 text-slate-900 dark:text-slate-100"
+        className="modal-panel-enter my-auto w-full max-w-lg max-h-[90dvh] overflow-y-auto rounded-3xl border border-slate-200 dark:border-[#232940] bg-white dark:bg-[#111420] p-5 shadow-2xl sm:p-6 text-slate-900 dark:text-slate-100"
       >
-        <div className="flex items-start justify-between gap-4">
-          <h2 id="modal-title" className="text-lg font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
+        <div className="flex items-center justify-between gap-4 border-b border-slate-100 dark:border-[#1f2538] pb-3.5">
+          <h2 id="modal-title" className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
+            className="rounded-xl p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-[#1b2034] hover:text-slate-600 dark:hover:text-slate-200 transition"
           >
-            <X size={19} />
+            <X size={18} />
           </button>
         </div>
         <div className="mt-4 text-slate-700 dark:text-slate-300">{children}</div>
-        {actions && <div className="mt-6 flex flex-wrap justify-end gap-2">{actions}</div>}
+        {actions && (
+          <div className="mt-6 flex flex-wrap justify-end gap-2.5 border-t border-slate-100 dark:border-[#1f2538] pt-4">
+            {actions}
+          </div>
+        )}
       </section>
-    </div>
+    </div>,
+    document.body
   )
 }

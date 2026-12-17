@@ -1,5 +1,5 @@
 ﻿import { useMemo, useState } from 'react'
-import { Activity, Building2, Calendar, ChevronDown, Clock, Filter, Search, Shield, User } from 'lucide-react'
+import { Search, Shield } from 'lucide-react'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
 import { getAuditLogs } from '../../services/academicService.js'
 
@@ -137,7 +137,7 @@ export default function AuditLog() {
                   <div className="shrink-0 text-xs text-slate-400 pt-0.5 min-w-[80px]">{timeAgo(log.created_at)}</div>
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2 mb-1">
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ACTION_COLORS[log.action] || 'bg-slate-100 text-slate-600'}`}>
+                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ACTION_COLORS[log.action] || 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-200'}`}>
                         {ACTION_LABELS[log.action] || log.action}
                       </span>
                       {log.actor_role && (
@@ -159,7 +159,7 @@ export default function AuditLog() {
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-between">
-            <p className="text-sm text-slate-500">Showing {((page - 1) * PER_PAGE) + 1}–{Math.min(page * PER_PAGE, filtered.length)} of {filtered.length}</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">Showing {((page - 1) * PER_PAGE) + 1}–{Math.min(page * PER_PAGE, filtered.length)} of {filtered.length}</p>
             <div className="flex gap-2">
               <button type="button" onClick={() => setPage(p => Math.max(1, p - 1))} disabled={page === 1}
                 className="rounded-xl border border-slate-200 dark:border-slate-600 px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 disabled:opacity-40 hover:bg-slate-50 dark:hover:bg-slate-700">Previous</button>

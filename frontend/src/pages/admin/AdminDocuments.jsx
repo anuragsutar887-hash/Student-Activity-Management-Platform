@@ -161,9 +161,9 @@ export default function AdminDocuments() {
           <div className="rounded-xl bg-slate-50 dark:bg-slate-800 p-5 text-center">
             <FileText className="mx-auto text-indigo-600" size={32} />
             <p className="mt-3 font-semibold text-slate-900 dark:text-slate-100">{selected?.fileName}</p>
-            <p className="mt-1 text-sm text-slate-500">{selected?.studentName} · {selected?.activityName}</p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{selected?.studentName} · {selected?.activityName}</p>
             {selected?.fileUrl && selected.fileUrl.startsWith('data:image/') && (
-              <img src={selected.fileUrl} alt="Certificate preview" className="mt-4 mx-auto max-h-80 rounded-lg border border-slate-200" />
+              <img src={selected.fileUrl} alt="Certificate preview" className="mt-4 mx-auto max-h-80 rounded-lg border border-slate-200 dark:border-slate-700" />
             )}
           </div>
         </Modal>

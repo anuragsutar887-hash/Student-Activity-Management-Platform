@@ -24,16 +24,16 @@ export default function ActivityDetails() {
       <main className="mx-auto max-w-4xl">
         <Link
           to="/student/activities"
-          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 hover:text-indigo-700 transition"
+          className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-amber-400 transition"
         >
           <ArrowLeft size={16} /> Back to My Activities
         </Link>
 
         {!activity ? (
-          <section className="rounded-2xl border border-slate-200 bg-white p-10 text-center">
-            <FileBadge2 className="mx-auto text-slate-300" size={36} />
-            <h2 className="mt-3 text-lg font-bold text-slate-900">Activity not found</h2>
-            <p className="mt-1 text-sm text-slate-500">This record may have been removed.</p>
+          <section className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center">
+            <FileBadge2 className="mx-auto text-slate-300 dark:text-slate-600" size={36} />
+            <h2 className="mt-3 text-lg font-bold text-slate-900 dark:text-slate-100">Activity not found</h2>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">This record may have been removed.</p>
             <div className="mt-4">
               <Button onClick={() => navigate('/student/activities')}>Return to activities</Button>
             </div>

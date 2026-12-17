@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react'
-import { Award, BadgeCheck, CheckCircle2, Clock3, Mail, Medal, Pencil, Phone, Save, School, XCircle } from 'lucide-react'
+import { Award, BadgeCheck, CheckCircle2, Clock3, Mail, Medal, Pencil, Save, School, XCircle } from 'lucide-react'
 import Button from '../../components/ui/Button.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import StudentLayout from '../../layouts/StudentLayout.jsx'
 import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import { getStudentById, saveStudent } from '../../services/studentService.js'
+import { updateStudentMembershipProfile } from '../../services/academicService.js'
 import { getActivitiesForStudent } from '../../services/activityService.js'
 import { useAuth } from '../../context/authContextValue.js'
 
@@ -49,23 +50,52 @@ export default function StudentProfile() {
 
   const [editing, setEditing] = useState(false)
   const [name, setName] = useState(currentUser?.name || student.name)
+  const [email, setEmail] = useState(student.personal_email || student.email || currentUser?.personal_email || currentUser?.email || '')
   const [prn, setPrn] = useState(student.prn || student.default_prn || currentUser?.prn || '')
   const [department, setDepartment] = useState(student.department || 'Information Technology')
   const [year, setYear] = useState(student.year === '3rd Year' ? '2nd Year' : (student.year || '2nd Year'))
+  const [profileError, setProfileError] = useState('')
   const [saved, setSaved] = useState(false)
 
   function handleSaveProfile(e) {
     e.preventDefault()
-    const cleanPrn = prn.trim().toUpperCase()
+    setProfileError('')
+    const cleanName = name.trim()
+    const cleanEmail = email.trim().toLowerCase()
+    const cleanPrn = prn.trim().toUpperCase() || student.prn
+
+    if (cleanName.length < 2) {
+      setProfileError('Enter a valid full name.')
+      return
+    }
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setProfileError('Enter a valid email address.')
+      return
+    }
+
     const updated = {
       ...student,
-      name: name.trim(),
-      prn: cleanPrn || student.prn,
+      name: cleanName,
+      email: cleanEmail,
+      personal_email: cleanEmail,
+      prn: cleanPrn,
       department,
       year,
     }
     saveStudent(updated)
-    updateUser?.({ name: name.trim(), prn: cleanPrn || student.prn, department, year })
+    updateStudentMembershipProfile({
+      studentPrn: cleanPrn,
+      studentName: cleanName,
+      studentEmail: cleanEmail,
+    })
+    updateUser?.({
+      name: cleanName,
+      email: cleanEmail,
+      personal_email: cleanEmail,
+      prn: cleanPrn,
+      department,
+      year,
+    })
     setSaved(true)
     setEditing(false)
     window.setTimeout(() => setSaved(false), 4000)
@@ -85,9 +115,11 @@ export default function StudentProfile() {
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-3xl">Profile</h1>
           <Button variant="secondary" onClick={() => {
             setName(student.name)
+            setEmail(student.personal_email || student.email || currentUser?.personal_email || currentUser?.email || '')
             setPrn(student.prn || student.default_prn || '')
             setDepartment(student.department || 'Information Technology')
             setYear(student.year === '3rd Year' ? '2nd Year' : (student.year || '2nd Year'))
+            setProfileError('')
             setEditing(true)
           }} className="w-full sm:w-auto gap-2">
             <Pencil size={15} /> Edit Profile
@@ -120,11 +152,18 @@ export default function StudentProfile() {
             </div>
           </div>
 
-          <dl className="mt-8 grid gap-5 border-t border-slate-100 dark:border-slate-800 pt-6 sm:grid-cols-2 text-sm">
+          <dl className="mt-8 grid gap-5 border-t border-slate-100 dark:border-slate-800 pt-6 sm:grid-cols-3 text-sm">
+            <div>
+              <dt className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Email</dt>
+              <dd className="mt-1 flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200 truncate">
+                <Mail size={15} className="shrink-0 text-indigo-600 dark:text-indigo-400" />
+                <span className="truncate">{student.personal_email || student.email || '—'}</span>
+              </dd>
+            </div>
             <div>
               <dt className="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500">Department</dt>
               <dd className="mt-1 flex items-center gap-2 font-semibold text-slate-800 dark:text-slate-200">
-                <School size={15} className="text-indigo-600 dark:text-indigo-400" />
+                <School size={15} className="shrink-0 text-indigo-600 dark:text-indigo-400" />
                 {student.department}
               </dd>
             </div>
@@ -204,6 +243,11 @@ export default function StudentProfile() {
           }
         >
           <form onSubmit={handleSaveProfile} className="space-y-4">
+            {profileError && (
+              <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+                {profileError}
+              </div>
+            )}
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
                 Full Name
@@ -211,6 +255,19 @@ export default function StudentProfile() {
               <input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
+                className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10"
+                required
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400 mb-1">
+                Email Address
+              </label>
+              <input
+                type="email"
+                value={email}
+                placeholder="yourname@gmail.com"
+                onChange={(e) => setEmail(e.target.value)}
                 className="h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10"
                 required
               />

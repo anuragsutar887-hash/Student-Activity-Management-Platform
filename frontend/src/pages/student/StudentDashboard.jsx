@@ -299,26 +299,32 @@ export default function StudentDashboard() {
             <button
               type="button"
               onClick={() => runStudentExport('csv')}
-              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-amber-400 transition dark:border-slate-700 dark:bg-slate-800"
+              className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-200 dark:border-[#232940] bg-slate-50/70 dark:bg-[#161a29] p-5 text-center hover:border-amber-400 dark:hover:border-[#f5b544] transition"
             >
-              <Download size={20} className="text-indigo-600 dark:text-amber-400" />
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">CSV</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-100/80 dark:bg-amber-400/15 text-[#d99a28] dark:text-[#f5b544]">
+                <Download size={19} />
+              </span>
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">CSV</span>
             </button>
             <button
               type="button"
               onClick={() => runStudentExport('excel')}
-              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-emerald-400 transition dark:border-slate-700 dark:bg-slate-800"
+              className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-200 dark:border-[#232940] bg-slate-50/70 dark:bg-[#161a29] p-5 text-center hover:border-emerald-400 transition"
             >
-              <FileSpreadsheet size={20} className="text-emerald-600" />
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Excel</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-100/80 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
+                <FileSpreadsheet size={19} />
+              </span>
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">Excel</span>
             </button>
             <button
               type="button"
               onClick={() => runStudentExport('pdf')}
-              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-violet-400 transition dark:border-slate-700 dark:bg-slate-800"
+              className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-slate-200 dark:border-[#232940] bg-slate-50/70 dark:bg-[#161a29] p-5 text-center hover:border-violet-400 transition"
             >
-              <Printer size={20} className="text-violet-600 dark:text-violet-400" />
-              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">PDF</span>
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-violet-100/80 dark:bg-violet-500/15 text-violet-600 dark:text-violet-400">
+                <Printer size={19} />
+              </span>
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-100">PDF</span>
             </button>
           </div>
         </Modal>
