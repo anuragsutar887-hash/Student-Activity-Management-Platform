@@ -1,8 +1,8 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft, Building2, Check, Copy, ExternalLink, Eye, EyeOff, GraduationCap,
-  Hash, Lock, LoaderCircle, Mail, Moon, Search, ShieldCheck, Sun,
+  Hash, Lock, LoaderCircle, Mail, Moon, Search, ShieldCheck, Sun, User,
 } from 'lucide-react'
 import ITPulseLogo from '../../components/layout/ITPulseLogo.jsx'
 import { useAuth } from '../../context/authContextValue.js'
@@ -43,22 +43,22 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState({})
 
-  // First-time real account personal email & reset link flow
+  // First-time real account onboarding details & reset link flow
   const [firstLoginAccount, setFirstLoginAccount] = useState(null)
+  const [firstName, setFirstName] = useState('')
+  const [firstRollNo, setFirstRollNo] = useState('')
   const [personalEmail, setPersonalEmail] = useState('')
   const [resetResult, setResetResult] = useState(null)
   const [resetError, setResetError] = useState('')
   const [copied, setCopied] = useState(false)
 
-  const allStudents = useMemo(() => getStudents(), [])
-  const trialStudents = useMemo(() => allStudents.filter((s) => s.is_trial), [allStudents])
-  const trialStaff = useMemo(() => getAllStaffList().filter((s) => s.status === 'Active' && s.is_trial), [])
+  const allStudents = getStudents()
+  const trialStudents = allStudents.filter((s) => s.is_trial)
+  const trialStaff = getAllStaffList().filter((s) => s.status === 'Active' && s.is_trial)
 
-  const recommendations = useMemo(() => {
-    const query = searchQuery.trim()
-    if (!query) return allStudents
-    return searchStudents(query).slice(0, 10)
-  }, [searchQuery, allStudents])
+  const recommendations = searchQuery.trim()
+    ? searchStudents(searchQuery.trim()).slice(0, 10)
+    : allStudents
 
   if (currentUser) {
     const destination = dashboardPaths[String(currentUser.role).toLowerCase()] || '/student/dashboard'
@@ -149,6 +149,8 @@ export default function Login() {
         setLoading(false)
         if (err?.code === 'FIRST_LOGIN_RESET_REQUIRED' && err.account) {
           setFirstLoginAccount(err.account)
+          setFirstName(err.account.name || '')
+          setFirstRollNo(err.account.rollNo || '')
           setPersonalEmail(err.account.personalEmail || '')
           setResetResult(null)
           setResetError('')
@@ -204,6 +206,8 @@ export default function Login() {
       const result = createFirstTimeResetLink({
         role: firstLoginAccount.role,
         identifier: firstLoginAccount.identifier,
+        name: firstName,
+        rollNo: firstRollNo,
         personalEmail,
       })
       setResetResult(result)
@@ -285,8 +289,45 @@ export default function Login() {
             {!resetResult ? (
               <form onSubmit={handleSendResetLink} className="space-y-4">
                 <div>
+                  <label htmlFor="first-full-name" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                    Full Name <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <User size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="first-full-name"
+                      type="text"
+                      required
+                      placeholder="Your full name"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      className={`${inputClass} pl-10 pr-4`}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label htmlFor="first-roll-no" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                    {firstLoginAccount.role === 'staff' ? 'Roll No / Staff ID' : 'Roll No'}{' '}
+                    {firstLoginAccount.role === 'student' && <span className="text-rose-500">*</span>}
+                  </label>
+                  <div className="relative">
+                    <Hash size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="first-roll-no"
+                      type="text"
+                      required={firstLoginAccount.role === 'student'}
+                      placeholder={firstLoginAccount.role === 'staff' ? 'e.g. STAFF01' : 'e.g. C65'}
+                      value={firstRollNo}
+                      onChange={(e) => setFirstRollNo(e.target.value.toUpperCase())}
+                      className={`${inputClass} pl-10 pr-4 font-mono uppercase`}
+                    />
+                  </div>
+                </div>
+
+                <div>
                   <label htmlFor="personal-email" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                    Personal Email <span className="text-rose-500">*</span>
+                    Email <span className="text-rose-500">*</span>
                   </label>
                   <div className="relative">
                     <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -301,18 +342,24 @@ export default function Login() {
                     />
                   </div>
                 </div>
+
                 <button
                   type="submit"
                   className="login-submit flex h-11 w-full items-center justify-center rounded-xl text-sm font-bold text-white"
                 >
-                  Send Password Change Link
+                  Send Email Link
                 </button>
               </form>
             ) : (
               <div className="space-y-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-950/30 p-4">
-                <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                  Link generated for {resetResult.personalEmail}
-                </p>
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                    Link generated for {resetResult.personalEmail}
+                  </p>
+                  <p className="text-[11px] font-mono text-emerald-700/90 dark:text-emerald-300/80">
+                    {[resetResult.name, resetResult.rollNo].filter(Boolean).join(' • ')}
+                  </p>
+                </div>
                 <div className="rounded-xl bg-white dark:bg-[#0c0e17] border border-slate-200 dark:border-slate-700 p-2.5 text-[11px] font-mono break-all text-slate-700 dark:text-slate-300">
                   {resetResult.resetUrl}
                 </div>
@@ -332,7 +379,7 @@ export default function Login() {
                     {copied ? <><Check size={14} className="text-emerald-500" /> Copied</> : <><Copy size={14} /> Copy</>}
                   </button>
                   <a
-                    href={`mailto:${encodeURIComponent(resetResult.personalEmail)}?subject=${encodeURIComponent('IT VERTEX Password Reset Link')}&body=${encodeURIComponent(`Use this link to set your new password:\n${resetResult.resetUrl}`)}`}
+                    href={`mailto:${encodeURIComponent(resetResult.personalEmail)}?subject=${encodeURIComponent('IT VERTEX Password Reset Link')}&body=${encodeURIComponent(`Name: ${resetResult.name}\n${resetResult.rollNo ? `Roll No: ${resetResult.rollNo}\n` : ''}Account: ${firstLoginAccount.identifier}\n\nReset link:\n${resetResult.resetUrl}`)}`}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
                   >
                     <Mail size={14} /> Email App

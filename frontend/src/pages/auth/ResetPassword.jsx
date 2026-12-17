@@ -79,7 +79,8 @@ export default function ResetPassword() {
             <CheckCircle2 className="mx-auto text-emerald-500" size={36} />
             <h1 className="text-xl font-bold text-slate-900 dark:text-white">Password Updated</h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Account <strong>{tokenState.record.identifier}</strong> is now active. Sign in with your new password.
+              <strong>{tokenState.record.name || tokenState.record.identifier}</strong>
+              {tokenState.record.rollNo ? ` (${tokenState.record.rollNo})` : ''} is now active. Sign in with your new password.
             </p>
             <button
               type="button"
@@ -94,7 +95,9 @@ export default function ResetPassword() {
             <div>
               <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">Set New Password</h1>
               <p className="mt-1 text-xs font-mono text-slate-500 dark:text-slate-400">
-                {tokenState.record.identifier} &bull; {tokenState.record.personalEmail}
+                {[tokenState.record.name, tokenState.record.rollNo, tokenState.record.identifier, tokenState.record.personalEmail]
+                  .filter(Boolean)
+                  .join(' • ')}
               </p>
             </div>
 

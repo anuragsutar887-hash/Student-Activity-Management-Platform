@@ -261,15 +261,25 @@ export function registerStudentPrn(rollNo, alphanumericPrn) {
 export function saveStudent(student) {
   const rollNo = String(student.roll_no || `C${students.length + 1}`).trim().toUpperCase()
   const prn = String(student.prn || student.default_prn || rollNo).trim().toUpperCase()
-  const existingIndex = students.findIndex(
+  let existingIndex = students.findIndex(
     (item) =>
-      String(item.id).toUpperCase() === String(student.id || '').toUpperCase() ||
-      String(item.roll_no).toUpperCase() === rollNo ||
-      String(item.prn).toUpperCase() === prn
+      (student.id && String(item.id).toUpperCase() === String(student.id).toUpperCase()) ||
+      String(item.prn || '').toUpperCase() === prn
   )
+  if (existingIndex === -1 && !student.id) {
+    existingIndex = students.findIndex((item) => String(item.roll_no || '').toUpperCase() === rollNo)
+  }
   const exists = existingIndex !== -1
 
   const existing = exists ? students[existingIndex] : null
+  const duplicateRollHolder = students.find(
+    (item, idx) =>
+      idx !== existingIndex &&
+      String(item.roll_no || '').toUpperCase() === rollNo
+  )
+  if (duplicateRollHolder) {
+    throw new Error(`Roll No "${rollNo}" is already assigned to ${duplicateRollHolder.name}.`)
+  }
   const isTrial = student.is_trial !== undefined ? Boolean(student.is_trial) : Boolean(existing?.is_trial)
   const isReal = student.is_real !== undefined ? Boolean(student.is_real) : (existing ? Boolean(existing.is_real) : !isTrial)
   const mustChangePassword =
@@ -302,7 +312,7 @@ export function saveStudent(student) {
 
   if (isSupabaseConfigured() && supabase) {
     if (exists) {
-      safeSupabaseQuery(supabase.from('students').update(studentRecord).eq('roll_no', rollNo))
+      safeSupabaseQuery(supabase.from('students').update(studentRecord).eq('prn', prn))
     } else {
       safeSupabaseQuery(supabase.from('students').insert([studentRecord]))
     }

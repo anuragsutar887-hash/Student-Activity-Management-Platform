@@ -1,6 +1,11 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
 import { getStudentById, getStudents, registerStudentPrn, updateStudent } from './studentService.js'
-import { addAuditLog, getStaffByEmail, updateExtraStaff } from './academicService.js'
+import {
+  addAuditLog,
+  getStaffByEmail,
+  updateExtraStaff,
+  updateStudentMembershipProfile,
+} from './academicService.js'
 
 const RESET_TOKENS_KEY = 'itvertex-reset-tokens-v1'
 
@@ -56,24 +61,44 @@ function generateToken() {
 /**
  * Generates a one-time password change link for a real account on first login.
  */
-export function createFirstTimeResetLink({ role, identifier, personalEmail }) {
+export function createFirstTimeResetLink({ role, identifier, name, rollNo, personalEmail }) {
+  const cleanName = String(name || '').trim()
+  if (cleanName.length < 2) {
+    throw new Error('Enter your full name.')
+  }
+
+  const cleanRoll = String(rollNo || '').trim().toUpperCase()
   const cleanEmail = String(personalEmail || '').trim().toLowerCase()
   if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    throw new Error('Enter a valid personal email address.')
+    throw new Error('Enter a valid email address.')
   }
 
   const normalizedRole = String(role || 'student').toLowerCase()
   if (normalizedRole === 'student') {
+    if (!cleanRoll) {
+      throw new Error('Enter your roll number.')
+    }
     const student = getStudentById(identifier)
     if (!student) throw new Error('Student account not found.')
     updateStudent(student.prn, {
+      name: cleanName,
+      roll_no: cleanRoll,
       personal_email: cleanEmail,
-      email: student.email || cleanEmail,
+      email: cleanEmail,
+    })
+    updateStudentMembershipProfile({
+      studentPrn: student.prn,
+      studentName: cleanName,
+      studentEmail: cleanEmail,
     })
   } else if (normalizedRole === 'staff') {
     const staff = getStaffByEmail(identifier)
     if (!staff) throw new Error('Staff account not found.')
-    updateExtraStaff(staff.id, { personal_email: cleanEmail }, cleanEmail)
+    updateExtraStaff(staff.id, {
+      name: cleanName,
+      roll_no: cleanRoll || staff.roll_no || '',
+      personal_email: cleanEmail,
+    }, cleanEmail)
   } else {
     throw new Error('Unsupported role for password reset.')
   }
@@ -84,6 +109,8 @@ export function createFirstTimeResetLink({ role, identifier, personalEmail }) {
     token,
     role: normalizedRole,
     identifier: String(identifier),
+    name: cleanName,
+    rollNo: cleanRoll,
     personalEmail: cleanEmail,
     createdAt: Date.now(),
     expiresAt: Date.now() + 30 * 60 * 1000,
@@ -97,12 +124,14 @@ export function createFirstTimeResetLink({ role, identifier, personalEmail }) {
     action: 'password_reset_link_created',
     targetType: normalizedRole,
     targetId: String(identifier),
-    targetLabel: `Password change link shared to ${cleanEmail}`,
+    targetLabel: `First-login profile saved (${cleanName}${cleanRoll ? `, ${cleanRoll}` : ''}) & link shared to ${cleanEmail}`,
   })
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://itvertex.vercel.app'
   return {
     token,
+    name: cleanName,
+    rollNo: cleanRoll,
     personalEmail: cleanEmail,
     resetUrl: `${origin}/reset-password?token=${token}`,
   }
@@ -129,16 +158,20 @@ export function completeFirstTimePasswordReset({ token, newPassword }) {
     const student = getStudentById(record.identifier)
     if (!student) throw new Error('Student account not found.')
     updateStudent(student.prn, {
+      name: record.name || student.name,
+      roll_no: record.rollNo || student.roll_no,
       password: cleanPass,
       must_change_password: false,
       first_login_completed: true,
       personal_email: record.personalEmail,
-      email: student.email || record.personalEmail,
+      email: record.personalEmail || student.email,
     })
   } else if (record.role === 'staff') {
     const staff = getStaffByEmail(record.identifier)
     if (!staff) throw new Error('Staff account not found.')
     updateExtraStaff(staff.id, {
+      name: record.name || staff.name,
+      roll_no: record.rollNo || staff.roll_no || '',
       password: cleanPass,
       must_change_password: false,
       first_login_completed: true,
@@ -242,7 +275,7 @@ export function mockLogin(credentials) {
     const registeredPrn = String(student.prn || '').trim().toUpperCase()
     const defaultPrn = String(student.default_prn || student.roll_no).toUpperCase()
 
-    let effectivePrn = registeredPrn || defaultPrn
+    let effectivePrn
     if (enteredPrn === registeredPrn || enteredPrn === defaultPrn) {
       effectivePrn = enteredPrn
     } else {
@@ -250,7 +283,7 @@ export function mockLogin(credentials) {
         const updated = registerStudentPrn(student.roll_no, enteredPrn)
         effectivePrn = updated.prn
       } catch (err) {
-        throw new Error(err.message || 'PRN validation failed.')
+        throw new Error(err.message || 'PRN validation failed.', { cause: err })
       }
     }
 
@@ -265,12 +298,15 @@ export function mockLogin(credentials) {
 
     // Real account first-time login gate
     if (!student.is_trial && student.is_real && student.must_change_password) {
-      const err = new Error('First-time login requires personal email verification to change your password.')
+      const hasPlaceholderName = !student.name || String(student.name).trim().toUpperCase() === `STUDENT ${effectivePrn}`
+      const hasPlaceholderRoll = !student.roll_no || String(student.roll_no).trim().toUpperCase() === effectivePrn
+      const err = new Error('First-time login requires profile details and email verification to change your password.')
       err.code = 'FIRST_LOGIN_RESET_REQUIRED'
       err.account = {
         role: 'student',
         identifier: effectivePrn,
-        name: student.name,
+        name: hasPlaceholderName ? '' : student.name,
+        rollNo: hasPlaceholderRoll ? '' : student.roll_no,
         personalEmail: student.personal_email || '',
       }
       throw err
@@ -305,12 +341,13 @@ export function mockLogin(credentials) {
     if (enteredPassword !== expectedPassword) throw new Error('Invalid staff password. Please try again.')
 
     if (!staffAccount.is_trial && staffAccount.is_real && staffAccount.must_change_password) {
-      const err = new Error('First-time login requires personal email verification to change your password.')
+      const err = new Error('First-time login requires profile details and email verification to change your password.')
       err.code = 'FIRST_LOGIN_RESET_REQUIRED'
       err.account = {
         role: 'staff',
         identifier: staffAccount.email,
-        name: staffAccount.name,
+        name: staffAccount.name || '',
+        rollNo: staffAccount.roll_no || '',
         personalEmail: staffAccount.personal_email || '',
       }
       throw err

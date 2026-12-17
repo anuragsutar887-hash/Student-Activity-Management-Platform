@@ -366,6 +366,23 @@ export function removeStudentFromAllClasses(studentIdentifiers = [], actorEmail 
   if (changed) persist(MEMBERSHIPS_KEY, membershipStore)
 }
 
+export function updateStudentMembershipProfile({ studentPrn, studentName, studentEmail = null }) {
+  if (!studentPrn) return false
+  const cleanPrn = String(studentPrn).trim().toLowerCase()
+  let changed = false
+  membershipStore = membershipStore.map((m) => {
+    if (String(m.student_prn || '').toLowerCase() !== cleanPrn) return m
+    changed = true
+    return {
+      ...m,
+      student_name: studentName || m.student_name,
+      student_email: studentEmail || m.student_email,
+    }
+  })
+  if (changed) persist(MEMBERSHIPS_KEY, membershipStore)
+  return changed
+}
+
 export function getStudentClasses(studentPrn) {
   if (!studentPrn) return []
   const active = membershipStore.filter(m => m.status === 'Active' && m.student_prn.toLowerCase() === String(studentPrn).toLowerCase())
