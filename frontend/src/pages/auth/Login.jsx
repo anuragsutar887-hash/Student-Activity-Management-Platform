@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import {
-  ArrowLeft, Building2, Check, Copy, ExternalLink, Eye, EyeOff, GraduationCap,
+  ArrowLeft, Building2, CheckCircle2, Eye, EyeOff, GraduationCap,
   Hash, Lock, LoaderCircle, Mail, Moon, Search, ShieldCheck, Sun, User,
 } from 'lucide-react'
 import ITPulseLogo from '../../components/layout/ITPulseLogo.jsx'
@@ -9,7 +9,7 @@ import { useAuth } from '../../context/authContextValue.js'
 import { useTheme } from '../../context/ThemeContext.jsx'
 import { getStudents, searchStudents } from '../../services/studentService.js'
 import { getAllStaffList } from '../../services/academicService.js'
-import { createFirstTimeResetLink } from '../../services/authService.js'
+import { createFirstTimeResetLink, requestForgotPasswordEmail } from '../../services/authService.js'
 import './Login.css'
 
 const roles = [
@@ -43,14 +43,21 @@ export default function Login() {
   const [loading, setLoading] = useState(false)
   const [errors, setErrors] = useState({})
 
-  // First-time real account onboarding details & reset link flow
+  // First-time real account onboarding details & email link flow
   const [firstLoginAccount, setFirstLoginAccount] = useState(null)
   const [firstName, setFirstName] = useState('')
   const [firstRollNo, setFirstRollNo] = useState('')
   const [personalEmail, setPersonalEmail] = useState('')
   const [resetResult, setResetResult] = useState(null)
+  const [resetSending, setResetSending] = useState(false)
   const [resetError, setResetError] = useState('')
-  const [copied, setCopied] = useState(false)
+
+  // Forgot password email flow
+  const [forgotOpen, setForgotOpen] = useState(false)
+  const [forgotQuery, setForgotQuery] = useState('')
+  const [forgotLoading, setForgotLoading] = useState(false)
+  const [forgotError, setForgotError] = useState('')
+  const [forgotSent, setForgotSent] = useState(null)
 
   const allStudents = getStudents()
   const trialStudents = allStudents.filter((s) => s.is_trial)
@@ -199,11 +206,12 @@ export default function Login() {
     executeLogin(effectiveStudent)
   }
 
-  function handleSendResetLink(e) {
+  async function handleSendResetLink(e) {
     e.preventDefault()
     setResetError('')
+    setResetSending(true)
     try {
-      const result = createFirstTimeResetLink({
+      const result = await createFirstTimeResetLink({
         role: firstLoginAccount.role,
         identifier: firstLoginAccount.identifier,
         name: firstName,
@@ -212,16 +220,34 @@ export default function Login() {
       })
       setResetResult(result)
     } catch (err) {
-      setResetError(err.message || 'Could not generate link.')
+      setResetError(err.message || 'Could not send email.')
+    } finally {
+      setResetSending(false)
     }
   }
 
-  function handleCopyLink() {
-    if (!resetResult?.resetUrl) return
-    navigator.clipboard?.writeText(resetResult.resetUrl).then(() => {
-      setCopied(true)
-      window.setTimeout(() => setCopied(false), 2500)
-    }).catch(() => {})
+  async function handleForgotPasswordSubmit(e) {
+    e.preventDefault()
+    setForgotError('')
+    setForgotLoading(true)
+    try {
+      const result = await requestForgotPasswordEmail({
+        role,
+        identifierOrEmail: forgotQuery,
+      })
+      setForgotSent(result)
+    } catch (err) {
+      setForgotError(err.message || 'Could not send reset email.')
+    } finally {
+      setForgotLoading(false)
+    }
+  }
+
+  function closeForgotFlow() {
+    setForgotOpen(false)
+    setForgotQuery('')
+    setForgotError('')
+    setForgotSent(null)
   }
 
   return (
@@ -345,46 +371,108 @@ export default function Login() {
 
                 <button
                   type="submit"
-                  className="login-submit flex h-11 w-full items-center justify-center rounded-xl text-sm font-bold text-white"
+                  disabled={resetSending}
+                  className="login-submit flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white disabled:opacity-75"
                 >
-                  Send Email Link
+                  {resetSending ? <LoaderCircle size={17} className="animate-spin" /> : 'Send Email Link'}
                 </button>
               </form>
             ) : (
-              <div className="space-y-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-950/30 p-4">
+              <div className="space-y-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-950/30 p-5 text-center">
+                <CheckCircle2 size={32} className="mx-auto text-emerald-500" />
                 <div className="space-y-1">
-                  <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
-                    Link generated for {resetResult.personalEmail}
+                  <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                    Email sent to {resetResult.personalEmail}
                   </p>
-                  <p className="text-[11px] font-mono text-emerald-700/90 dark:text-emerald-300/80">
+                  <p className="text-xs font-mono text-emerald-700/90 dark:text-emerald-300/80">
                     {[resetResult.name, resetResult.rollNo].filter(Boolean).join(' • ')}
                   </p>
+                  <p className="pt-1 text-xs text-slate-600 dark:text-slate-300">
+                    Check your inbox and click Set Your Password to activate your account.
+                  </p>
                 </div>
-                <div className="rounded-xl bg-white dark:bg-[#0c0e17] border border-slate-200 dark:border-slate-700 p-2.5 text-[11px] font-mono break-all text-slate-700 dark:text-slate-300">
-                  {resetResult.resetUrl}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setFirstLoginAccount(null)
+                    setResetResult(null)
+                    setResetError('')
+                  }}
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#f5b544] px-5 text-xs font-bold text-[#090b10] hover:bg-[#e5a83b]"
+                >
+                  Back to Sign In
+                </button>
+              </div>
+            )}
+          </div>
+        ) : forgotOpen ? (
+          <div className="space-y-5">
+            <button
+              type="button"
+              onClick={closeForgotFlow}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-amber-500"
+            >
+              <ArrowLeft size={14} /> Back
+            </button>
+
+            <div>
+              <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                Forgot Password
+              </h1>
+            </div>
+
+            {forgotError && (
+              <div role="alert" className="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+                {forgotError}
+              </div>
+            )}
+
+            {!forgotSent ? (
+              <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
+                <div>
+                  <label htmlFor="forgot-identifier" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
+                    PRN or Email <span className="text-rose-500">*</span>
+                  </label>
+                  <div className="relative">
+                    <Mail size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      id="forgot-identifier"
+                      type="text"
+                      required
+                      placeholder="PRN or Email"
+                      value={forgotQuery}
+                      onChange={(e) => setForgotQuery(e.target.value)}
+                      className={`${inputClass} pl-10 pr-4`}
+                    />
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={() => navigate(`/reset-password?token=${resetResult.token}`)}
-                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5b544] px-4 py-2 text-xs font-bold text-[#090b10] hover:bg-[#e5a83b]"
-                  >
-                    <ExternalLink size={14} /> Open Reset Link
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleCopyLink}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
-                  >
-                    {copied ? <><Check size={14} className="text-emerald-500" /> Copied</> : <><Copy size={14} /> Copy</>}
-                  </button>
-                  <a
-                    href={`mailto:${encodeURIComponent(resetResult.personalEmail)}?subject=${encodeURIComponent('IT VERTEX Password Reset Link')}&body=${encodeURIComponent(`Name: ${resetResult.name}\n${resetResult.rollNo ? `Roll No: ${resetResult.rollNo}\n` : ''}Account: ${firstLoginAccount.identifier}\n\nReset link:\n${resetResult.resetUrl}`)}`}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200"
-                  >
-                    <Mail size={14} /> Email App
-                  </a>
+
+                <button
+                  type="submit"
+                  disabled={forgotLoading}
+                  className="login-submit flex h-11 w-full items-center justify-center gap-2 rounded-xl text-sm font-bold text-white disabled:opacity-75"
+                >
+                  {forgotLoading ? <LoaderCircle size={17} className="animate-spin" /> : 'Send Reset Email'}
+                </button>
+              </form>
+            ) : (
+              <div className="space-y-4 rounded-2xl border border-emerald-200 dark:border-emerald-900/50 bg-emerald-50/70 dark:bg-emerald-950/30 p-5 text-center">
+                <CheckCircle2 size={32} className="mx-auto text-emerald-500" />
+                <div className="space-y-1">
+                  <p className="text-sm font-bold text-emerald-800 dark:text-emerald-300">
+                    Reset link sent to {forgotSent.email}
+                  </p>
+                  <p className="pt-1 text-xs text-slate-600 dark:text-slate-300">
+                    Check your inbox and click Reset Your Password to set a new password.
+                  </p>
                 </div>
+                <button
+                  type="button"
+                  onClick={closeForgotFlow}
+                  className="inline-flex h-10 items-center justify-center rounded-xl bg-[#f5b544] px-5 text-xs font-bold text-[#090b10] hover:bg-[#e5a83b]"
+                >
+                  Back to Sign In
+                </button>
               </div>
             )}
           </div>
@@ -509,9 +597,25 @@ export default function Login() {
               )}
 
               <div>
-                <label htmlFor="login-password" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-                  Password <span className="text-rose-500">*</span>
-                </label>
+                <div className="flex items-center justify-between gap-2 mb-1">
+                  <label htmlFor="login-password" className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                    Password <span className="text-rose-500">*</span>
+                  </label>
+                  {role !== 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setForgotQuery(role === 'student' ? prn.trim() : email.trim())
+                        setForgotError('')
+                        setForgotSent(null)
+                        setForgotOpen(true)
+                      }}
+                      className="text-xs font-semibold text-[#d99a28] dark:text-[#f5b544] hover:underline"
+                    >
+                      Forgot Password?
+                    </button>
+                  )}
+                </div>
                 <div className="relative">
                   <Lock size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
                   <input

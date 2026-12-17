@@ -5,17 +5,10 @@ import AdminLayout from '../../layouts/AdminLayout.jsx'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
 import Card from '../../components/ui/Card.jsx'
 import Button from '../../components/ui/Button.jsx'
-import { getAllActivities } from '../../services/activityService.js'
+import { getAllActivities, isStaffSubmitted } from '../../services/activityService.js'
 import { getDepartments, getStudents } from '../../services/studentService.js'
 import { getReportSummary, getStudentActivityDistribution } from '../../services/reportService.js'
 import { useAuth } from '../../context/authContextValue.js'
-
-const statusColors = {
-  Verified: 'var(--success)',
-  Pending: 'var(--achievement-gold)',
-  Rejected: 'var(--danger)',
-  Draft: '#94a3b8',
-}
 
 const levels = ['College', 'University', 'State', 'National', 'International']
 
@@ -44,6 +37,9 @@ export default function Reports({ role: roleProp }) {
 
   const activities = useMemo(() => {
     return all.filter((activity) => {
+      if (isStaff && isStaffSubmitted(activity) && activity.status !== 'Verified') {
+        return false
+      }
       const student = students.find((item) => String(item.id) === String(activity.student_id))
       return (
         (filters.department === 'All' || activity.department === filters.department || student?.department === filters.department) &&
@@ -55,7 +51,7 @@ export default function Reports({ role: roleProp }) {
         (!filters.to || activity.date <= filters.to)
       )
     })
-  }, [all, students, filters])
+  }, [all, isStaff, students, filters])
 
   const summary = getReportSummary(activities)
   const categoryData = Object.entries(summary.categoryCounts).map(([name, value]) => ({ name, value }))

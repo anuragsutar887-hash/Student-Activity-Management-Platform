@@ -58,10 +58,53 @@ function generateToken() {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 12)}`
 }
 
+const EXPIRY_LABEL = '30 minutes'
+
+function buildOriginUrl() {
+  return typeof window !== 'undefined' ? window.location.origin : 'https://itvertex.vercel.app'
+}
+
+async function dispatchPortalEmail({
+  type,
+  to,
+  userName,
+  userEmail,
+  actionUrl,
+  expiryTime = EXPIRY_LABEL,
+  platformUrl = buildOriginUrl(),
+}) {
+  const response = await fetch('/api/send-email', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      type,
+      to,
+      user_name: userName,
+      user_email: userEmail || to,
+      action_url: actionUrl,
+      expiry_time: expiryTime,
+      platform_url: platformUrl,
+    }),
+  })
+
+  const rawText = await response.text()
+  let payload
+  try {
+    payload = rawText ? JSON.parse(rawText) : {}
+  } catch {
+    payload = {}
+  }
+
+  if (!response.ok || !payload.sent) {
+    throw new Error(payload?.error || 'Could not send email. Please check email server configuration.')
+  }
+  return payload
+}
+
 /**
- * Generates a one-time password change link for a real account on first login.
+ * Generates a one-time password setup link for a real account on first login and sends it by email.
  */
-export function createFirstTimeResetLink({ role, identifier, name, rollNo, personalEmail }) {
+export async function createFirstTimeResetLink({ role, identifier, name, rollNo, personalEmail }) {
   const cleanName = String(name || '').trim()
   if (cleanName.length < 2) {
     throw new Error('Enter your full name.')
@@ -107,6 +150,7 @@ export function createFirstTimeResetLink({ role, identifier, name, rollNo, perso
   const existing = readTokens().filter((t) => !(t.role === normalizedRole && String(t.identifier).toLowerCase() === String(identifier).toLowerCase() && !t.used))
   const record = {
     token,
+    purpose: 'first_setup',
     role: normalizedRole,
     identifier: String(identifier),
     name: cleanName,
@@ -118,22 +162,148 @@ export function createFirstTimeResetLink({ role, identifier, name, rollNo, perso
   }
   saveTokens([record, ...existing].slice(0, 50))
 
+  const origin = buildOriginUrl()
+  const resetUrl = `${origin}/reset-password?token=${token}`
+
+  try {
+    await dispatchPortalEmail({
+      type: 'first_setup',
+      to: cleanEmail,
+      userName: cleanName,
+      userEmail: cleanEmail,
+      actionUrl: resetUrl,
+      expiryTime: EXPIRY_LABEL,
+      platformUrl: origin,
+    })
+  } catch (err) {
+    saveTokens(readTokens().filter((t) => t.token !== token))
+    throw err
+  }
+
   addAuditLog({
     actor: String(identifier),
     actorRole: normalizedRole,
     action: 'password_reset_link_created',
     targetType: normalizedRole,
     targetId: String(identifier),
-    targetLabel: `First-login profile saved (${cleanName}${cleanRoll ? `, ${cleanRoll}` : ''}) & link shared to ${cleanEmail}`,
+    targetLabel: `First-login profile saved (${cleanName}${cleanRoll ? `, ${cleanRoll}` : ''}) & email sent to ${cleanEmail}`,
   })
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://itvertex.vercel.app'
   return {
-    token,
     name: cleanName,
     rollNo: cleanRoll,
     personalEmail: cleanEmail,
-    resetUrl: `${origin}/reset-password?token=${token}`,
+    sent: true,
+  }
+}
+
+/**
+ * Generates a one-time forgot-password link for an existing student/staff account and sends it by email.
+ */
+export async function requestForgotPasswordEmail({ role = 'student', identifierOrEmail }) {
+  const query = String(identifierOrEmail || '').trim()
+  if (!query) {
+    throw new Error('Enter your PRN or email address.')
+  }
+
+  const normalizedRole = String(role || 'student').toLowerCase()
+  if (normalizedRole === 'admin') {
+    throw new Error('Forgot password via email is supported for student and staff accounts.')
+  }
+
+  const lowerQuery = query.toLowerCase()
+  let targetAccount = null
+  let accountRole = normalizedRole
+
+  if (normalizedRole === 'student' || !lowerQuery.includes('@')) {
+    const matchedStudent = getStudents().find((s) =>
+      String(s.prn || '').toLowerCase() === lowerQuery ||
+      String(s.default_prn || '').toLowerCase() === lowerQuery ||
+      String(s.roll_no || '').toLowerCase() === lowerQuery ||
+      String(s.personal_email || '').toLowerCase() === lowerQuery ||
+      String(s.email || '').toLowerCase() === lowerQuery
+    )
+    if (matchedStudent) {
+      targetAccount = matchedStudent
+      accountRole = 'student'
+    }
+  }
+
+  if (!targetAccount) {
+    const matchedStaff = getStaffByEmail(lowerQuery)
+    if (matchedStaff) {
+      targetAccount = matchedStaff
+      accountRole = 'staff'
+    }
+  }
+
+  if (!targetAccount) {
+    throw new Error('No matching account found for that PRN or email.')
+  }
+
+  if (accountRole === 'student' && !targetAccount.is_trial && targetAccount.is_real && targetAccount.must_change_password && !targetAccount.personal_email && !targetAccount.email) {
+    throw new Error('Complete first-time sign in first to register your name, roll no, and email.')
+  }
+
+  const recipientEmail = String(targetAccount.personal_email || targetAccount.email || '').trim().toLowerCase()
+  if (!recipientEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recipientEmail)) {
+    throw new Error('No valid email is linked to this account.')
+  }
+
+  const identifier = accountRole === 'student'
+    ? String(targetAccount.prn || targetAccount.roll_no || targetAccount.id)
+    : String(targetAccount.email)
+  const displayName = String(targetAccount.name || identifier).trim()
+  const rollNo = accountRole === 'student' ? String(targetAccount.roll_no || '') : ''
+
+  const token = generateToken()
+  const existing = readTokens().filter((t) => !(t.role === accountRole && String(t.identifier).toLowerCase() === identifier.toLowerCase() && !t.used))
+  const record = {
+    token,
+    purpose: 'forgot_password',
+    role: accountRole,
+    identifier,
+    name: displayName,
+    rollNo,
+    personalEmail: recipientEmail,
+    createdAt: Date.now(),
+    expiresAt: Date.now() + 30 * 60 * 1000,
+    used: false,
+  }
+  saveTokens([record, ...existing].slice(0, 50))
+
+  const origin = buildOriginUrl()
+  const resetUrl = `${origin}/reset-password?token=${token}`
+
+  try {
+    await dispatchPortalEmail({
+      type: 'forgot_password',
+      to: recipientEmail,
+      userName: displayName,
+      userEmail: recipientEmail,
+      actionUrl: resetUrl,
+      expiryTime: EXPIRY_LABEL,
+      platformUrl: origin,
+    })
+  } catch (err) {
+    saveTokens(readTokens().filter((t) => t.token !== token))
+    throw err
+  }
+
+  addAuditLog({
+    actor: recipientEmail,
+    actorRole: accountRole,
+    action: 'forgot_password_email_sent',
+    targetType: accountRole,
+    targetId: identifier,
+    targetLabel: `Password reset email sent to ${recipientEmail}`,
+  })
+
+  return {
+    email: recipientEmail,
+    name: displayName,
+    identifier,
+    sent: true,
   }
 }
 
@@ -185,10 +355,10 @@ export function completeFirstTimePasswordReset({ token, newPassword }) {
   addAuditLog({
     actor: record.personalEmail,
     actorRole: record.role,
-    action: 'first_time_password_changed',
+    action: record.purpose === 'forgot_password' ? 'forgot_password_reset' : 'first_time_password_changed',
     targetType: record.role,
     targetId: record.identifier,
-    targetLabel: `${record.identifier} activated account & updated password`,
+    targetLabel: `${record.identifier} updated password via email link`,
   })
 
   return record

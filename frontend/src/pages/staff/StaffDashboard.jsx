@@ -64,11 +64,17 @@ export default function StaffDashboard() {
     return prns
   }, [myClasses])
 
-  // Staff only sees student submissions belonging to their assigned batches (plus their own staff submissions)
+  // Staff only sees batch student submissions for review; staff-submitted certificates stay hidden until Admin approves them
   const scopedActivities = useMemo(() => {
     return activities.filter((item) => {
       if (isStaffSubmitted(item)) {
-        return String(item.submitted_by_email || '').toLowerCase() === staffEmail.toLowerCase()
+        return (
+          item.status === 'Verified' &&
+          (
+            String(item.submitted_by_email || '').toLowerCase() === staffEmail.toLowerCase() ||
+            allAssignedPrns.has(String(item.prn || item.student_id || '').toUpperCase())
+          )
+        )
       }
       const prn = String(item.prn || item.student_id || '').toUpperCase()
       return allAssignedPrns.has(prn)
@@ -113,12 +119,12 @@ export default function StaffDashboard() {
 
   // Category & Status Data for Charts
   const categoryData = useMemo(() => {
-    const counts = activities.reduce((res, item) => {
+    const counts = scopedActivities.reduce((res, item) => {
       res[item.category] = (res[item.category] || 0) + 1
       return res
     }, {})
     return Object.entries(counts).map(([name, count]) => ({ name, count }))
-  }, [activities])
+  }, [scopedActivities])
 
   const statusData = [
     { name: 'Verified', value: verifiedCount },

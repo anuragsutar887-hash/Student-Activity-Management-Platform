@@ -93,7 +93,9 @@ export default function ResetPassword() {
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">Set New Password</h1>
+              <h1 className="text-xl font-extrabold text-slate-900 dark:text-white">
+                {tokenState.record.purpose === 'forgot_password' ? 'Reset Your Password' : 'Set Your Password'}
+              </h1>
               <p className="mt-1 text-xs font-mono text-slate-500 dark:text-slate-400">
                 {[tokenState.record.name, tokenState.record.rollNo, tokenState.record.identifier, tokenState.record.personalEmail]
                   .filter(Boolean)
