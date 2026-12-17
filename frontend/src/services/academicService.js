@@ -182,6 +182,32 @@ const SEED_MEMBERSHIPS = [
     removed_by: null,
     notes: 'Real student account',
   },
+  {
+    id: 6,
+    student_prn: 'IT25OP1014',
+    student_name: 'Student IT25OP1014',
+    student_email: '',
+    class_id: 2,
+    status: 'Active',
+    enrolled_by: 'admin@itvertex.edu',
+    enrolled_at: new Date().toISOString(),
+    removed_at: null,
+    removed_by: null,
+    notes: 'Real student account',
+  },
+  {
+    id: 7,
+    student_prn: 'IT25NT1037',
+    student_name: 'Student IT25NT1037',
+    student_email: '',
+    class_id: 2,
+    status: 'Active',
+    enrolled_by: 'admin@itvertex.edu',
+    enrolled_at: new Date().toISOString(),
+    removed_at: null,
+    removed_by: null,
+    notes: 'Real student account',
+  },
 ]
 
 let classStore = read(CLASSES_KEY, null)
@@ -193,8 +219,27 @@ if (!staffStore) { staffStore = SEED_STAFF; persist(STAFF_ACCOUNTS_KEY, staffSto
 let assignmentStore = read(ASSIGNMENTS_KEY, null)
 if (!assignmentStore) { assignmentStore = SEED_ASSIGNMENTS; persist(ASSIGNMENTS_KEY, assignmentStore) }
 
+const MEMBERSHIP_MIGRATION_KEY = 'itvertex-membership-migration-20261217'
 let membershipStore = read(MEMBERSHIPS_KEY, null)
-if (!membershipStore) { membershipStore = SEED_MEMBERSHIPS; persist(MEMBERSHIPS_KEY, membershipStore) }
+if (!membershipStore) {
+  membershipStore = SEED_MEMBERSHIPS
+  persist(MEMBERSHIPS_KEY, membershipStore)
+}
+try {
+  if (!localStorage.getItem(MEMBERSHIP_MIGRATION_KEY)) {
+    let changed = false
+    for (const seed of SEED_MEMBERSHIPS.filter((m) => ['IT25OP1014', 'IT25NT1037'].includes(m.student_prn))) {
+      if (!membershipStore.some((m) => String(m.student_prn || '').toUpperCase() === seed.student_prn)) {
+        membershipStore = [...membershipStore, { ...seed, id: nextId(membershipStore) }]
+        changed = true
+      }
+    }
+    if (changed) persist(MEMBERSHIPS_KEY, membershipStore)
+    localStorage.setItem(MEMBERSHIP_MIGRATION_KEY, '1')
+  }
+} catch {
+  // ignore
+}
 
 let auditStore = read(AUDIT_KEY, [])
 

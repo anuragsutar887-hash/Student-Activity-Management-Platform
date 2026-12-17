@@ -36,7 +36,7 @@ try {
   // localStorage might be unavailable
 }
 
-// ─── Seed: 4 Trial Students + 1 Real Student (IT25OB1016) ───
+// ─── Seed: 4 Trial Students + 3 Real Students (IT25OB1016, IT25OP1014, IT25NT1037) ───
 const SEED_STUDENTS = [
   {
     id: '112103060',
@@ -119,6 +119,40 @@ const SEED_STUDENTS = [
     is_real: true,
     must_change_password: true,
   },
+  {
+    id: 'IT25OP1014',
+    roll_no: 'IT25OP1014',
+    prn: 'IT25OP1014',
+    default_prn: 'IT25OP1014',
+    name: 'Student IT25OP1014',
+    email: '',
+    personal_email: '',
+    password: 'Stu@1014',
+    department: 'Information Technology',
+    year: '2nd Year',
+    status: 'Active',
+    ban_reason: '',
+    is_trial: false,
+    is_real: true,
+    must_change_password: true,
+  },
+  {
+    id: 'IT25NT1037',
+    roll_no: 'IT25NT1037',
+    prn: 'IT25NT1037',
+    default_prn: 'IT25NT1037',
+    name: 'Student IT25NT1037',
+    email: '',
+    personal_email: '',
+    password: 'Stu@1037',
+    department: 'Information Technology',
+    year: '2nd Year',
+    status: 'Active',
+    ban_reason: '',
+    is_trial: false,
+    is_real: true,
+    must_change_password: true,
+  },
 ]
 
 function loadFromStorage(key, fallback = []) {
@@ -142,8 +176,23 @@ function saveToStorage(key, data) {
   }
 }
 
+const STUDENT_MIGRATION_KEY = 'itvertex-student-migration-20261217'
 let students = loadFromStorage(STUDENTS_KEY, SEED_STUDENTS)
-if (!localStorage.getItem(STUDENTS_KEY)) {
+let studentsChanged = !localStorage.getItem(STUDENTS_KEY)
+try {
+  if (!localStorage.getItem(STUDENT_MIGRATION_KEY)) {
+    for (const seed of SEED_STUDENTS.filter((s) => s.is_real)) {
+      if (!students.some((s) => String(s.prn || s.id).toUpperCase() === seed.prn)) {
+        students = [...students, seed]
+        studentsChanged = true
+      }
+    }
+    localStorage.setItem(STUDENT_MIGRATION_KEY, '1')
+  }
+} catch {
+  // storage unavailable
+}
+if (studentsChanged) {
   saveToStorage(STUDENTS_KEY, students)
 }
 let departments = loadFromStorage(DEPTS_KEY, mockDepartments)
