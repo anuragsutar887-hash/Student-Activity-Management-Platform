@@ -322,8 +322,8 @@ export default function Reports({ role: roleProp }) {
         <section className="mt-8 grid gap-6 xl:grid-cols-3">
           {/* Category-wise report */}
           <Chart title="Category-wise Activity Breakdown">
-            <ResponsiveContainer width="100%" height="100%">
-              {categoryData.length > 0 ? (
+            {categoryData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={categoryData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
                   <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} stroke="#94a3b8" />
@@ -345,18 +345,18 @@ export default function Reports({ role: roleProp }) {
                     isAnimationActive={false}
                   />
                 </BarChart>
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  No category data
-                </div>
-              )}
-            </ResponsiveContainer>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No category data
+              </div>
+            )}
           </Chart>
 
           {/* Level-wise report */}
           <Chart title="Event Level Distribution">
-            <ResponsiveContainer width="100%" height="100%">
-              {levelData.some((l) => l.value > 0) ? (
+            {levelData.some((l) => l.value > 0) ? (
+              <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={levelData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} stroke="#94a3b8" />
@@ -378,18 +378,18 @@ export default function Reports({ role: roleProp }) {
                     isAnimationActive={false}
                   />
                 </BarChart>
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  No level data
-                </div>
-              )}
-            </ResponsiveContainer>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No level data
+              </div>
+            )}
           </Chart>
 
           {/* Status Breakdown */}
           <Chart title="Verification Status Ratio">
-            <ResponsiveContainer width="100%" height="100%">
-              {statusData.length > 0 ? (
+            {statusData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={statusData.filter((item) => item.value > 0)}
@@ -433,12 +433,12 @@ export default function Reports({ role: roleProp }) {
                     wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }}
                   />
                 </PieChart>
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  No status data
-                </div>
-              )}
-            </ResponsiveContainer>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No status data
+              </div>
+            )}
           </Chart>
         </section>
 

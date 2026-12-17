@@ -14,8 +14,6 @@ import { getAllActivities, getRecentApprovedActivities } from '../../services/ac
 import { getStaff, getStudents } from '../../services/studentService.js'
 import { getReportSummary } from '../../services/reportService.js'
 
-const statusColors = ['var(--success)', 'var(--achievement-gold)', 'var(--danger)', '#94a3b8']
-
 const categoryColors = {
   Technical: 'bg-indigo-600',
   Workshop: 'bg-blue-600',
@@ -197,8 +195,8 @@ export default function AdminDashboard() {
         {/* Charts Grid: Verification Status & Event Level */}
         <section className="mt-8 grid gap-6 lg:grid-cols-2">
           <Chart title="Verification Status Ratio">
-            <ResponsiveContainer width="100%" height="100%">
-              {statusData.length > 0 ? (
+            {statusData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={statusData.filter((item) => item.value > 0)}
@@ -242,17 +240,17 @@ export default function AdminDashboard() {
                     wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }}
                   />
                 </PieChart>
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  No activity records yet
-                </div>
-              )}
-            </ResponsiveContainer>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No activity records yet
+              </div>
+            )}
           </Chart>
 
           <Chart title="Activities by Event Level">
-            <ResponsiveContainer width="100%" height="100%">
-              {levelData.some((l) => l.value > 0) ? (
+            {levelData.some((l) => l.value > 0) ? (
+              <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={levelData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} stroke="#94a3b8" />
@@ -275,12 +273,12 @@ export default function AdminDashboard() {
                     isAnimationActive={false}
                   />
                 </BarChart>
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  No event levels recorded yet
-                </div>
-              )}
-            </ResponsiveContainer>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No event levels recorded yet
+              </div>
+            )}
           </Chart>
         </section>
 

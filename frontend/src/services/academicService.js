@@ -116,59 +116,9 @@ const SEED_ASSIGNMENTS = [
   },
 ]
 
+const DEMO_STUDENT_PRNS = new Set(['112103060', '112103061', '112103062', '112103063'])
+
 const SEED_MEMBERSHIPS = [
-  {
-    id: 1,
-    student_prn: '112103060',
-    student_name: 'Anurag Sutar',
-    student_email: 'student@itvertex.edu',
-    class_id: 2,
-    status: 'Active',
-    enrolled_by: 'admin@itvertex.edu',
-    enrolled_at: new Date().toISOString(),
-    removed_at: null,
-    removed_by: null,
-    notes: '',
-  },
-  {
-    id: 2,
-    student_prn: '112103061',
-    student_name: 'Priya Sharma',
-    student_email: 'student2@itvertex.edu',
-    class_id: 2,
-    status: 'Active',
-    enrolled_by: 'admin@itvertex.edu',
-    enrolled_at: new Date().toISOString(),
-    removed_at: null,
-    removed_by: null,
-    notes: '',
-  },
-  {
-    id: 3,
-    student_prn: '112103062',
-    student_name: 'Rohan Patil',
-    student_email: 'student3@itvertex.edu',
-    class_id: 2,
-    status: 'Active',
-    enrolled_by: 'admin@itvertex.edu',
-    enrolled_at: new Date().toISOString(),
-    removed_at: null,
-    removed_by: null,
-    notes: '',
-  },
-  {
-    id: 4,
-    student_prn: '112103063',
-    student_name: 'Sneha Kulkarni',
-    student_email: 'student4@itvertex.edu',
-    class_id: 3,
-    status: 'Active',
-    enrolled_by: 'admin@itvertex.edu',
-    enrolled_at: new Date().toISOString(),
-    removed_at: null,
-    removed_by: null,
-    notes: '',
-  },
   {
     id: 5,
     student_prn: 'IT25OB1016',
@@ -219,7 +169,7 @@ if (!staffStore) { staffStore = SEED_STAFF; persist(STAFF_ACCOUNTS_KEY, staffSto
 let assignmentStore = read(ASSIGNMENTS_KEY, null)
 if (!assignmentStore) { assignmentStore = SEED_ASSIGNMENTS; persist(ASSIGNMENTS_KEY, assignmentStore) }
 
-const MEMBERSHIP_MIGRATION_KEY = 'itvertex-membership-migration-20261217'
+const MEMBERSHIP_MIGRATION_KEY = 'itvertex-membership-migration-20261217-v2'
 let membershipStore = read(MEMBERSHIPS_KEY, null)
 if (!membershipStore) {
   membershipStore = SEED_MEMBERSHIPS
@@ -227,8 +177,10 @@ if (!membershipStore) {
 }
 try {
   if (!localStorage.getItem(MEMBERSHIP_MIGRATION_KEY)) {
-    let changed = false
-    for (const seed of SEED_MEMBERSHIPS.filter((m) => ['IT25OP1014', 'IT25NT1037'].includes(m.student_prn))) {
+    const filtered = membershipStore.filter((m) => !DEMO_STUDENT_PRNS.has(String(m.student_prn || '').toUpperCase()))
+    let changed = filtered.length !== membershipStore.length
+    membershipStore = filtered
+    for (const seed of SEED_MEMBERSHIPS) {
       if (!membershipStore.some((m) => String(m.student_prn || '').toUpperCase() === seed.student_prn)) {
         membershipStore = [...membershipStore, { ...seed, id: nextId(membershipStore) }]
         changed = true

@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ClipboardList, Plus, Search } from 'lucide-react'
+import { ClipboardList, Download, Plus, Search } from 'lucide-react'
 import ActivityTable from '../../components/activities/ActivityTable.jsx'
 import Button from '../../components/ui/Button.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import StudentLayout from '../../layouts/StudentLayout.jsx'
 import { deleteActivity, getActivitiesForStudent } from '../../services/activityService.js'
 import { useAuth } from '../../context/authContextValue.js'
+import { exportStudentActivitiesCsv } from '../../utils/studentExport.js'
 
 export default function MyActivities() {
   const navigate = useNavigate()
@@ -39,9 +40,19 @@ export default function MyActivities() {
       <main>
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">My Activities</h2>
-          <Button onClick={() => navigate('/student/activity/add')} className="w-full sm:w-auto">
-            <Plus size={17} /> Add Achievement
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="secondary"
+              onClick={() => exportStudentActivitiesCsv(currentUser, filtered)}
+              disabled={filtered.length === 0}
+              className="w-full sm:w-auto"
+            >
+              <Download size={16} /> Export My Activities
+            </Button>
+            <Button onClick={() => navigate('/student/activity/add')} className="w-full sm:w-auto">
+              <Plus size={17} /> Add Achievement
+            </Button>
+          </div>
         </div>
         <div className="mb-5 grid gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
           <label className="relative sm:col-span-2">

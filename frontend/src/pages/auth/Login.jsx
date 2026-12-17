@@ -60,7 +60,6 @@ export default function Login() {
   const [forgotSent, setForgotSent] = useState(null)
 
   const allStudents = getStudents()
-  const trialStudents = allStudents.filter((s) => s.is_trial)
   const trialStaff = getAllStaffList().filter((s) => s.status === 'Active' && s.is_trial)
 
   const recommendations = searchQuery.trim()
@@ -112,14 +111,6 @@ export default function Login() {
         setSelectedStudent(null)
       }
     }
-  }
-
-  function autoFillStudent(student) {
-    setErrors({})
-    setRole('student')
-    setSelectedStudent(student)
-    setPrn(student.prn || student.default_prn)
-    setPassword(student.password || 'Student@2026')
   }
 
   function autoFillStaff(staff) {
@@ -650,24 +641,8 @@ export default function Login() {
               </button>
             </form>
 
-            {/* Trial Quick Fill Accounts ONLY (real accounts excluded) */}
-            <div className="mt-6 pt-5 border-t border-slate-100 dark:border-[#1f2538] space-y-2.5">
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {trialStudents.map((s) => (
-                  <button
-                    key={s.prn}
-                    type="button"
-                    onClick={() => autoFillStudent(s)}
-                    className="demo-card flex items-center justify-between rounded-xl border border-slate-200 dark:border-[#202538] bg-slate-50/70 dark:bg-[#141828] px-3 py-2 text-left"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-slate-800 dark:text-slate-100 truncate">{s.name}</p>
-                      <p className="text-[10px] font-mono text-[#d99a28] dark:text-[#f5b544]">{s.prn}</p>
-                    </div>
-                    <span className="text-[10px] font-semibold uppercase text-slate-400 shrink-0 ml-2">Trial</span>
-                  </button>
-                ))}
-              </div>
+            {/* Staff & Admin Trial Quick Fill Accounts (student demo accounts removed) */}
+            <div className="mt-6 pt-5 border-t border-slate-100 dark:border-[#1f2538]">
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
                 {trialStaff.map((st) => (
                   <button

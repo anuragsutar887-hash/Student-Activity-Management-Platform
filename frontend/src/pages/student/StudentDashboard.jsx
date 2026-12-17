@@ -2,12 +2,19 @@ import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
   AlertTriangle, Award, BadgeCheck, ClipboardList, Clock3,
-  Download, FileCheck, PlusCircle, Search, Trophy, X,
+  Download, FileCheck, FileSpreadsheet, PlusCircle, Printer, Search, Trophy, X,
 } from 'lucide-react'
 import CertificateModal from '../../components/activities/CertificateModal.jsx'
+import Modal from '../../components/ui/Modal.jsx'
+import Button from '../../components/ui/Button.jsx'
 import StudentLayout from '../../layouts/StudentLayout.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import { getActivitiesForStudent, getRecentApprovedActivitiesForStudent } from '../../services/activityService.js'
+import {
+  exportStudentActivitiesCsv,
+  exportStudentActivitiesExcel,
+  exportStudentActivitiesPdf,
+} from '../../utils/studentExport.js'
 
 function formatDate(date) {
   try {
@@ -34,6 +41,8 @@ export default function StudentDashboard() {
   const [level, setLevel] = useState('All')
   const [selectedCertActivity, setSelectedCertActivity] = useState(null)
   const [alertDismissed, setAlertDismissed] = useState(false)
+  const [exportModalOpen, setExportModalOpen] = useState(false)
+  const [exportNotice, setExportNotice] = useState('')
 
   const myStats = {
     total: myActivities.length,
@@ -62,6 +71,26 @@ export default function StudentDashboard() {
     })
   }, [allApprovedCertificates, search, category, level])
 
+  function runStudentExport(kind) {
+    if (myActivities.length === 0) {
+      setExportNotice('No activities found for your account to export.')
+      setExportModalOpen(false)
+      window.setTimeout(() => setExportNotice(''), 4000)
+      return
+    }
+    if (kind === 'csv') exportStudentActivitiesCsv(currentUser, myActivities)
+    else if (kind === 'excel') exportStudentActivitiesExcel(currentUser, myActivities)
+    else exportStudentActivitiesPdf(currentUser, myActivities)
+
+    setExportModalOpen(false)
+    setExportNotice(
+      kind === 'pdf'
+        ? `Prepared printable report with your ${myActivities.length} activit${myActivities.length === 1 ? 'y' : 'ies'}.`
+        : `Exported your ${myActivities.length} activit${myActivities.length === 1 ? 'y' : 'ies'}.`
+    )
+    window.setTimeout(() => setExportNotice(''), 4000)
+  }
+
   return (
     <StudentLayout title="Student Dashboard">
       <main className="space-y-6">
@@ -80,7 +109,7 @@ export default function StudentDashboard() {
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => setExportModalOpen(true)}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 hover:bg-white/10 px-3.5 py-2 text-xs font-bold text-white transition"
               >
                 <Download size={14} /> Export
@@ -94,6 +123,12 @@ export default function StudentDashboard() {
             </div>
           </div>
         </section>
+
+        {exportNotice && (
+          <div className="rounded-2xl border border-emerald-200 dark:border-emerald-900/60 bg-emerald-50 dark:bg-emerald-950/30 p-3.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+            {exportNotice}
+          </div>
+        )}
 
         {/* Rejection Alert */}
         {!alertDismissed && myStats.rejected > 0 && (
@@ -249,6 +284,44 @@ export default function StudentDashboard() {
           onClose={() => setSelectedCertActivity(null)}
           activity={selectedCertActivity}
         />
+
+        <Modal
+          open={exportModalOpen}
+          onClose={() => setExportModalOpen(false)}
+          title={`Export My Activities (${myActivities.length})`}
+          actions={
+            <Button variant="secondary" onClick={() => setExportModalOpen(false)}>
+              Close
+            </Button>
+          }
+        >
+          <div className="grid gap-3 sm:grid-cols-3">
+            <button
+              type="button"
+              onClick={() => runStudentExport('csv')}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-amber-400 transition dark:border-slate-700 dark:bg-slate-800"
+            >
+              <Download size={20} className="text-indigo-600 dark:text-amber-400" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => runStudentExport('excel')}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-emerald-400 transition dark:border-slate-700 dark:bg-slate-800"
+            >
+              <FileSpreadsheet size={20} className="text-emerald-600" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">Excel</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => runStudentExport('pdf')}
+              className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-4 text-center hover:border-violet-400 transition dark:border-slate-700 dark:bg-slate-800"
+            >
+              <Printer size={20} className="text-violet-600 dark:text-violet-400" />
+              <span className="text-xs font-bold text-slate-800 dark:text-slate-200">PDF</span>
+            </button>
+          </div>
+        </Modal>
       </main>
     </StudentLayout>
   )

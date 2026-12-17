@@ -547,8 +547,8 @@ export default function StaffDashboard() {
         {/* Charts */}
         <section className="grid gap-5 xl:grid-cols-2">
           <ChartPanel title="Activities by Category">
-            <ResponsiveContainer width="100%" height="100%">
-              {categoryData.length > 0 ? (
+            {categoryData.length > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={categoryData} margin={{ top: 8, right: 10, bottom: 8, left: -18 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
                   <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} stroke="#94a3b8" />
@@ -570,17 +570,17 @@ export default function StaffDashboard() {
                     isAnimationActive={false}
                   />
                 </BarChart>
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  No activity categories yet
-                </div>
-              )}
-            </ResponsiveContainer>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No activity categories yet
+              </div>
+            )}
           </ChartPanel>
 
           <ChartPanel title="Verification Status Distribution">
-            <ResponsiveContainer width="100%" height="100%">
-              {totalSubmissions > 0 ? (
+            {totalSubmissions > 0 ? (
+              <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie
                     data={statusData.filter((item) => item.value > 0)}
@@ -622,12 +622,12 @@ export default function StaffDashboard() {
                     wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }}
                   />
                 </PieChart>
-              ) : (
-                <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                  No submissions yet
-                </div>
-              )}
-            </ResponsiveContainer>
+              </ResponsiveContainer>
+            ) : (
+              <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                No submissions yet
+              </div>
+            )}
           </ChartPanel>
         </section>
 

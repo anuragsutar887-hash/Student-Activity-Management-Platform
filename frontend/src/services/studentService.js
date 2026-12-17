@@ -36,72 +36,10 @@ try {
   // localStorage might be unavailable
 }
 
-// ─── Seed: 4 Trial Students + 3 Real Students (IT25OB1016, IT25OP1014, IT25NT1037) ───
+// ─── Seed: 3 Real Students (IT25OB1016, IT25OP1014, IT25NT1037) ───
+const DEMO_STUDENT_PRNS = new Set(['112103060', '112103061', '112103062', '112103063'])
+
 const SEED_STUDENTS = [
-  {
-    id: '112103060',
-    roll_no: 'C60',
-    prn: '112103060',
-    default_prn: '112103060',
-    name: 'Anurag Sutar',
-    email: 'student@itvertex.edu',
-    password: 'Student@2026',
-    department: 'Information Technology',
-    year: '2nd Year',
-    status: 'Active',
-    ban_reason: '',
-    is_trial: true,
-    is_real: false,
-    must_change_password: false,
-  },
-  {
-    id: '112103061',
-    roll_no: 'C61',
-    prn: '112103061',
-    default_prn: '112103061',
-    name: 'Priya Sharma',
-    email: 'student2@itvertex.edu',
-    password: 'Student2@2026',
-    department: 'Information Technology',
-    year: '2nd Year',
-    status: 'Active',
-    ban_reason: '',
-    is_trial: true,
-    is_real: false,
-    must_change_password: false,
-  },
-  {
-    id: '112103062',
-    roll_no: 'C62',
-    prn: '112103062',
-    default_prn: '112103062',
-    name: 'Rohan Patil',
-    email: 'student3@itvertex.edu',
-    password: 'Student3@2026',
-    department: 'Information Technology',
-    year: '2nd Year',
-    status: 'Active',
-    ban_reason: '',
-    is_trial: true,
-    is_real: false,
-    must_change_password: false,
-  },
-  {
-    id: '112103063',
-    roll_no: 'C63',
-    prn: '112103063',
-    default_prn: '112103063',
-    name: 'Sneha Kulkarni',
-    email: 'student4@itvertex.edu',
-    password: 'Student4@2026',
-    department: 'Information Technology',
-    year: '3rd Year',
-    status: 'Active',
-    ban_reason: '',
-    is_trial: true,
-    is_real: false,
-    must_change_password: false,
-  },
   {
     id: 'IT25OB1016',
     roll_no: 'IT25OB1016',
@@ -176,12 +114,20 @@ function saveToStorage(key, data) {
   }
 }
 
-const STUDENT_MIGRATION_KEY = 'itvertex-student-migration-20261217'
+const STUDENT_MIGRATION_KEY = 'itvertex-student-migration-20261217-v2'
 let students = loadFromStorage(STUDENTS_KEY, SEED_STUDENTS)
 let studentsChanged = !localStorage.getItem(STUDENTS_KEY)
 try {
   if (!localStorage.getItem(STUDENT_MIGRATION_KEY)) {
-    for (const seed of SEED_STUDENTS.filter((s) => s.is_real)) {
+    const filtered = students.filter((s) => {
+      const prnKey = String(s.prn || s.default_prn || s.id || '').toUpperCase()
+      return !s.is_trial && !DEMO_STUDENT_PRNS.has(prnKey)
+    })
+    if (filtered.length !== students.length) {
+      students = filtered
+      studentsChanged = true
+    }
+    for (const seed of SEED_STUDENTS) {
       if (!students.some((s) => String(s.prn || s.id).toUpperCase() === seed.prn)) {
         students = [...students, seed]
         studentsChanged = true
