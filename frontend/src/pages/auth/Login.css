@@ -7,6 +7,7 @@
   background-color: #142b4a;
   position: relative;
   overflow: hidden;
+  border-right: 1px solid #e2e8f0;
 }
 
 .login-submit {

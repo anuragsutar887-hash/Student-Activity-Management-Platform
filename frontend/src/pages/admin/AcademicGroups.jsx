@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react'
 import {
-  BookOpen, ChevronRight, Plus, RefreshCw, Search, UserCheck, X,
+  BookOpen, ChevronRight, FileUp, Plus, RefreshCw, Search, UserCheck, X,
 } from 'lucide-react'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
 import Modal from '../../components/ui/Modal.jsx'
+import BulkStudentPdfModal from '../../components/students/BulkStudentPdfModal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import {
   assignStaff, createAcademicClass, enrollStudent,
@@ -31,6 +32,7 @@ export default function AcademicGroups() {
 
   const [createOpen, setCreateOpen] = useState(false)
   const [enrollOpen, setEnrollOpen] = useState(false)
+  const [bulkPdfOpen, setBulkPdfOpen] = useState(false)
   const [removeOpen, setRemoveOpen] = useState(false)
   const [staffModalOpen, setStaffModalOpen] = useState(false)
   const [staffModalMode, setStaffModalMode] = useState('allot') // 'allot' | 'switch'
@@ -232,12 +234,22 @@ export default function AcademicGroups() {
 
                 {/* Students */}
                 <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="font-semibold text-slate-900 dark:text-slate-100">Students ({memberships.length})</h3>
-                    <button id="btn-enroll-student" type="button" onClick={() => { setEnrollSearch(''); setEnrollSelected(null); setFormError(''); setEnrollOpen(true) }}
-                      className="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-900/30 px-3 py-1.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 transition">
-                      <UserPlus size={13} /> Enroll Student
-                    </button>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                    <h3 className="font-semibold text-[#142B4A]">Students ({memberships.length})</h3>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        id="btn-import-pdf-students"
+                        type="button"
+                        onClick={() => setBulkPdfOpen(true)}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] border border-[#2563EB]/30 bg-[#EFF6FF] px-3 text-xs font-semibold text-[#2563EB] hover:bg-[#DBEAFE] transition cursor-pointer"
+                      >
+                        <FileUp size={13} /> Import PDF
+                      </button>
+                      <button id="btn-enroll-student" type="button" onClick={() => { setEnrollSearch(''); setEnrollSelected(null); setFormError(''); setEnrollOpen(true) }}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-[8px] bg-[#2563EB] px-3 text-xs font-semibold text-white hover:bg-[#1D4ED8] transition cursor-pointer">
+                        <UserPlus size={13} /> Enroll Student
+                      </button>
+                    </div>
                   </div>
                   {memberships.length === 0 ? (
                     <p className="text-sm text-slate-400 text-center py-6">No students enrolled yet.</p>
@@ -247,7 +259,7 @@ export default function AcademicGroups() {
                         <div key={m.id} className="flex items-center justify-between rounded-xl bg-slate-50 dark:bg-slate-700/40 px-4 py-2.5">
                           <div>
                             <p className="text-sm font-medium text-slate-700 dark:text-slate-300">{m.student_name}</p>
-                            <p className="text-xs text-slate-400">{m.student_prn} · {m.student_email}</p>
+                            <p className="text-xs text-[#64748B]">{m.student_prn}{m.student_email ? ` · ${m.student_email}` : ''}</p>
                           </div>
                           <button id={`btn-remove-${m.id}`} type="button" onClick={() => { setSelectedMembership(m); setRemoveOpen(true) }}
                             className="inline-flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 px-2.5 py-1 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 transition">
@@ -373,6 +385,23 @@ export default function AcademicGroups() {
           </div>
         </form>
       </Modal>
+      {/* Bulk Import Students from PDF Modal */}
+      <BulkStudentPdfModal
+        open={bulkPdfOpen}
+        onClose={() => setBulkPdfOpen(false)}
+        selectedClass={selectedClass}
+        availableClasses={classes}
+        actorEmail={adminEmail}
+        actorRole="admin"
+        onImported={({ createdCount, enrolledCount, failed }) => {
+          refreshClass(selectedClass)
+          const parts = []
+          if (createdCount > 0) parts.push(`${createdCount} account${createdCount === 1 ? '' : 's'} created`)
+          if (enrolledCount > 0) parts.push(`${enrolledCount} enrolled`)
+          if (failed?.length) parts.push(`${failed.length} failed`)
+          showNotice(`PDF import complete: ${parts.join(', ') || 'no changes made'}.`)
+        }}
+      />
     </AdminLayout>
   )
 }

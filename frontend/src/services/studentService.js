@@ -306,10 +306,21 @@ export function saveStudent(student) {
   saveToStorage(STUDENTS_KEY, students)
 
   if (isSupabaseConfigured() && supabase) {
+    const dbPayload = {
+      roll_no: studentRecord.roll_no,
+      prn: studentRecord.prn,
+      name: studentRecord.name,
+      email: studentRecord.email || `${studentRecord.prn.toLowerCase()}@itvertex.edu`,
+      password: studentRecord.password,
+      department: studentRecord.department,
+      year: studentRecord.year,
+      phone: studentRecord.phone || null,
+      status: studentRecord.status === 'Inactive' ? 'Inactive' : 'Active',
+    }
     if (exists) {
-      safeSupabaseQuery(supabase.from('students').update(studentRecord).eq('prn', prn))
+      safeSupabaseQuery(supabase.from('students').update(dbPayload).eq('prn', prn))
     } else {
-      safeSupabaseQuery(supabase.from('students').insert([studentRecord]))
+      safeSupabaseQuery(supabase.from('students').insert([dbPayload]))
     }
   }
 

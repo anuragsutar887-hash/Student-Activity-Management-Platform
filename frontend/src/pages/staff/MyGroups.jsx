@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Ban, BookOpen, CheckCircle2, ChevronRight, Search, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react'
+import { Ban, BookOpen, CheckCircle2, ChevronRight, FileUp, Search, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
 import Modal from '../../components/ui/Modal.jsx'
+import BulkStudentPdfModal from '../../components/students/BulkStudentPdfModal.jsx'
 import { useAuth } from '../../context/authContextValue.js'
 import {
   addAuditLog,
@@ -41,6 +42,7 @@ export default function MyGroups() {
   const [studentsTick, setStudentsTick] = useState(0)
 
   const [addOpen, setAddOpen] = useState(false)
+  const [bulkPdfOpen, setBulkPdfOpen] = useState(false)
   const [addMode, setAddMode] = useState('create') // 'create' | 'existing'
   const [newStudent, setNewStudent] = useState({
     name: '',
@@ -315,20 +317,30 @@ export default function MyGroups() {
                       <h2 className="font-bold text-slate-900 dark:text-slate-100">{classLabel(selectedClass)}</h2>
                       <p className="text-sm text-slate-400">{memberships.length} student{memberships.length === 1 ? '' : 's'} in batch</p>
                     </div>
-                    <button
-                      id="btn-add-batch-student"
-                      type="button"
-                      onClick={() => {
-                        setFormError('')
-                        setAddMode('create')
-                        setEnrollSearch('')
-                        setEnrollSelected(null)
-                        setAddOpen(true)
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-bold text-white hover:bg-indigo-700 transition"
-                    >
-                      <UserPlus size={14} /> Add Student to Batch
-                    </button>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        id="btn-import-pdf-batch"
+                        type="button"
+                        onClick={() => setBulkPdfOpen(true)}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-[8px] border border-[#2563EB]/30 bg-[#EFF6FF] px-3.5 text-[12px] font-semibold text-[#2563EB] hover:bg-[#DBEAFE] transition cursor-pointer"
+                      >
+                        <FileUp size={14} /> Import PDF
+                      </button>
+                      <button
+                        id="btn-add-batch-student"
+                        type="button"
+                        onClick={() => {
+                          setFormError('')
+                          setAddMode('create')
+                          setEnrollSearch('')
+                          setEnrollSelected(null)
+                          setAddOpen(true)
+                        }}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-[8px] bg-[#2563EB] px-3.5 text-[12px] font-semibold text-white hover:bg-[#1D4ED8] transition cursor-pointer"
+                      >
+                        <UserPlus size={14} /> Add Student to Batch
+                      </button>
+                    </div>
                   </div>
 
                   {memberships.length === 0 ? (
@@ -354,8 +366,8 @@ export default function MyGroups() {
                                   {studentStatus}
                                 </span>
                               </div>
-                              <p className="text-xs text-slate-500 dark:text-slate-400">
-                                PRN: {m.student_prn} &bull; {m.student_email}
+                              <p className="text-xs text-slate-500">
+                                PRN: {m.student_prn}{m.student_email ? ` • ${m.student_email}` : ''}
                               </p>
                               {isBanned && studentObj?.ban_reason && (
                                 <p className="text-[11px] text-rose-500 mt-0.5">Reason: {studentObj.ban_reason}</p>
@@ -609,6 +621,23 @@ export default function MyGroups() {
           </div>
         </div>
       </Modal>
+      {/* Bulk Import Students from PDF Modal */}
+      <BulkStudentPdfModal
+        open={bulkPdfOpen}
+        onClose={() => setBulkPdfOpen(false)}
+        selectedClass={selectedClass}
+        availableClasses={myClasses}
+        actorEmail={staffEmail}
+        actorRole="staff"
+        onImported={({ createdCount, enrolledCount, failed }) => {
+          refreshGroup(selectedClass)
+          const parts = []
+          if (createdCount > 0) parts.push(`${createdCount} account${createdCount === 1 ? '' : 's'} created`)
+          if (enrolledCount > 0) parts.push(`${enrolledCount} enrolled`)
+          if (failed?.length) parts.push(`${failed.length} failed`)
+          showNotice(`PDF import complete: ${parts.join(', ') || 'no changes made'}.`)
+        }}
+      />
     </StaffLayout>
   )
 }

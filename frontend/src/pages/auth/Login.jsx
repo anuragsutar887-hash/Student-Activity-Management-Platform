@@ -3,9 +3,7 @@ import { Navigate, useNavigate } from 'react-router-dom'
 import {
   ArrowLeft,
   Building2,
-  ChartNoAxesCombined,
   CheckCircle2,
-  ClipboardCheck,
   Eye,
   EyeOff,
   GraduationCap,
@@ -18,6 +16,7 @@ import {
   User,
 } from 'lucide-react'
 import ITPulseLogo from '../../components/layout/ITPulseLogo.jsx'
+import campusImage from '../../assets/campus.jpg'
 import { useAuth } from '../../context/authContextValue.js'
 import { getStudentById, getStudents, searchStudents } from '../../services/studentService.js'
 import { getAllStaffList } from '../../services/academicService.js'
@@ -39,24 +38,6 @@ const dashboardPaths = {
   staff: '/staff/dashboard',
   admin: '/admin/dashboard',
 }
-
-const FEATURES = [
-  {
-    icon: ClipboardCheck,
-    title: 'Structured Activity Verification',
-    desc: 'Submit event proofs and certificates for faculty review and transparent approval tracking.',
-  },
-  {
-    icon: ShieldCheck,
-    title: 'Role-Based Access Control',
-    desc: 'Dedicated dashboards scoped to students, assigned faculty coordinators, and administrators.',
-  },
-  {
-    icon: ChartNoAxesCombined,
-    title: 'Department Analytics & Reports',
-    desc: 'Generate real-time participation summaries and export records for academic reviews.',
-  },
-]
 
 const inputClass =
   'h-[42px] w-full rounded-[8px] border border-[#E2E8F0] bg-white text-[14px] text-[#142B4A] outline-none transition placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:ring-3 focus:ring-[#2563EB]/12'
@@ -311,64 +292,33 @@ export default function Login() {
 
   return (
     <div className="login-scene grid min-h-screen grid-cols-1 lg:grid-cols-12">
-      {/* Left Brand Panel (Desktop) */}
-      <section className="login-brand-panel hidden lg:col-span-5 lg:flex lg:flex-col lg:justify-between p-10 xl:p-12 text-white">
-        <div className="flex items-center gap-3">
-          <ITPulseLogo size={42} variant="dark" />
-          <div>
-            <span className="block font-heading text-[20px] font-bold tracking-tight text-white leading-tight">
-              ITVERTEX
-            </span>
-            <span className="block text-[12px] font-medium text-[#94A3B8]">
-              Department of Information Technology
-            </span>
-          </div>
-        </div>
-
-        <div className="max-w-md space-y-6">
-          <div>
-            <span className="inline-flex items-center rounded-full bg-[#2563EB]/20 border border-[#2563EB]/30 px-3 py-1 text-[12px] font-semibold text-[#DBEAFE]">
-              Academic Activity Platform
-            </span>
-            <h1 className="mt-4 font-heading text-[32px] xl:text-[36px] font-bold leading-[1.2] tracking-tight text-white">
-              Student Activity &amp; Achievement Management
-            </h1>
-            <p className="mt-3 text-[14px] leading-relaxed text-[#CBD5E1]">
-              A unified workspace for students to submit co-curricular achievements, faculty to verify proofs, and administrators to track department participation.
-            </p>
-          </div>
-
-          <div className="space-y-4 pt-2">
-            {FEATURES.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="flex items-start gap-3.5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-white/[0.08] border border-white/10 text-[#60A5FA]">
-                  <Icon size={19} />
-                </span>
-                <div>
-                  <h2 className="font-heading text-[14px] font-semibold text-white">{title}</h2>
-                  <p className="mt-0.5 text-[13px] text-[#94A3B8] leading-snug">{desc}</p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <p className="text-[12px] text-[#94A3B8]">
-          &copy; {new Date().getFullYear()} ITVERTEX &bull; Academic Technology Portal
-        </p>
+      {/* Left Campus Image Panel (Desktop) */}
+      <section
+        aria-label="Campus view"
+        className="login-brand-panel relative hidden lg:col-span-6 lg:block min-h-screen overflow-hidden"
+      >
+        <img
+          src={campusImage}
+          alt="Campus aerial view"
+          className="h-full w-full object-cover object-center select-none"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[#142B4A]/10"
+        />
       </section>
 
       {/* Right Authentication Panel */}
-      <main className="flex flex-col items-center justify-center px-4 py-8 sm:px-8 lg:col-span-7">
-        {/* Mobile Brand Header */}
-        <div className="mb-6 flex items-center gap-2.5 lg:hidden">
-          <ITPulseLogo size={36} variant="light" />
+      <main className="flex flex-col items-center justify-center px-4 py-8 sm:px-8 lg:col-span-6">
+        {/* Brand Header */}
+        <div className="mb-6 flex items-center gap-2.5">
+          <ITPulseLogo size={38} variant="light" />
           <div>
-            <span className="block font-heading text-[17px] font-bold tracking-tight text-[#142B4A] leading-tight">
+            <span className="block font-heading text-[18px] font-bold tracking-tight text-[#142B4A] leading-tight">
               ITVERTEX
             </span>
-            <span className="block text-[11px] font-medium text-[#64748B]">
-              Student Activity &amp; Achievement Platform
+            <span className="block text-[12px] font-medium text-[#64748B]">
+              Department of Information Technology
             </span>
           </div>
         </div>

@@ -1,10 +1,11 @@
 import { Fragment, useMemo, useState } from 'react'
-import { Ban, Building2, Download, Eye, Pencil, Plus, Search, ShieldCheck, Tags, Trash2, UserCog, Users } from 'lucide-react'
+import { Ban, Building2, Download, Eye, FileUp, Pencil, Plus, Search, ShieldCheck, Tags, Trash2, UserCog, Users } from 'lucide-react'
 import Button from '../../components/ui/Button.jsx'
 import Modal from '../../components/ui/Modal.jsx'
+import BulkStudentPdfModal from '../../components/students/BulkStudentPdfModal.jsx'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
 import { useAuth } from '../../context/authContextValue.js'
-import { addAuditLog, removeStudentFromAllClasses } from '../../services/academicService.js'
+import { addAuditLog, getAcademicClasses, removeStudentFromAllClasses } from '../../services/academicService.js'
 import { deleteActivitiesByStudent, getAllActivities } from '../../services/activityService.js'
 import {
   banStudent, deactivateStaff, getCategories, getDepartments, getStaff, getStudents,
@@ -43,6 +44,7 @@ export default function ManageRecords({ resource }) {
   const [yearFilter, setYearFilter] = useState('All years')
   const [statusFilter, setStatusFilter] = useState('All statuses')
   const [notice, setNotice] = useState('')
+  const [bulkPdfOpen, setBulkPdfOpen] = useState(false)
   const activities = getAllActivities()
   const extraColumns = resource === 'students' ? ['Activities'] : resource === 'staff' ? ['Verified Activities'] : resource === 'departments' ? ['HOD', 'Students', 'Staff', 'Activities', 'Status'] : ['Description', 'Activity Count', 'Status']
   function extraValues(record) {
@@ -136,7 +138,7 @@ export default function ManageRecords({ resource }) {
   }
 
   return <AdminLayout title={config.title}><div>
-    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{config.title}</h2><div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={exportRecords}><Download size={16}/>Export</Button><Button onClick={() => openForm()}><Plus size={17} />Add {config.singular}</Button></div></div>
+    <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><h2 className="text-2xl font-bold text-[#142B4A]">{config.title}</h2><div className="flex flex-wrap gap-2">{resource === 'students' && <Button variant="secondary" onClick={() => setBulkPdfOpen(true)}><FileUp size={16} />Import PDF</Button>}<Button variant="secondary" onClick={exportRecords}><Download size={16}/>Export</Button><Button onClick={() => openForm()}><Plus size={17} />Add {config.singular}</Button></div></div>
     {notice&&<p role="status" className="mb-4 text-sm font-medium text-emerald-700 dark:text-emerald-400">{notice}</p>}
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
       <div className="grid gap-3 border-b border-slate-100 p-4 sm:grid-cols-2 lg:grid-cols-4 dark:border-slate-700"><span className="inline-flex items-center gap-2 text-sm font-medium text-slate-600 dark:text-slate-400"><Icon size={18} className="text-indigo-600" />{records.length} records</span><label className="relative sm:col-span-2"><span className="sr-only">Search records</span><Search size={16} className="absolute left-3 top-2.5 text-slate-400" /><input value={query} onChange={(event) => setQuery(event.target.value)} className="h-9 w-full rounded-lg border border-slate-200 pl-9 pr-3 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200" /></label>{resource==='students'&&<>{getDepartments().length > 1 && <select aria-label="Filter department" value={departmentFilter} onChange={e=>setDepartmentFilter(e.target.value)} className="h-9 rounded-lg border border-slate-200 px-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"><option>All departments</option>{getDepartments().map(department=><option key={department}>{department}</option>)}</select>}<select aria-label="Filter year" value={yearFilter} onChange={e=>setYearFilter(e.target.value)} className="h-9 rounded-lg border border-slate-200 px-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"><option>All years</option>{['1st Year','2nd Year','3rd Year','4th Year'].map(year=><option key={year}>{year}</option>)}</select></>}{['students','staff'].includes(resource)&&<select aria-label="Filter status" value={statusFilter} onChange={e=>setStatusFilter(e.target.value)} className="h-9 rounded-lg border border-slate-200 px-2 text-sm dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"><option>All statuses</option><option>Active</option><option>Banned</option><option>Inactive</option></select>}</div>
@@ -154,6 +156,23 @@ export default function ManageRecords({ resource }) {
     </Modal>
     <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title={`${config.singular} details`}>{viewing && <dl className="space-y-3">{Object.entries(viewing).map(([key, value]) => <div key={key}><dt className="text-xs font-semibold uppercase text-slate-400">{key.replaceAll('_', ' ')}</dt><dd className="mt-0.5 text-sm text-slate-800 dark:text-slate-200">{String(value)}</dd></div>)}</dl>}</Modal>
     <Modal open={Boolean(deleting)} onClose={() => setDeleting(null)} title={`${resource === 'staff' ? 'Deactivate' : 'Delete'} ${config.singular.toLowerCase()}?`} actions={<><Button variant="secondary" onClick={() => setDeleting(null)}>Cancel</Button><Button variant="danger" onClick={confirmDelete}>{resource === 'staff' ? 'Deactivate' : 'Delete'}</Button></>}>{deleting && <p className="text-sm text-slate-600 dark:text-slate-300">{resource === 'staff' ? `Set ${deleting.name} to inactive?` : `Permanently delete ${deleting.name} from the portal records?`}</p>}</Modal>
+    {resource === 'students' && (
+      <BulkStudentPdfModal
+        open={bulkPdfOpen}
+        onClose={() => setBulkPdfOpen(false)}
+        availableClasses={getAcademicClasses()}
+        actorEmail={adminEmail}
+        actorRole="admin"
+        onImported={({ createdCount, enrolledCount, failed }) => {
+          setRecords(getStudents())
+          const parts = []
+          if (createdCount > 0) parts.push(`${createdCount} account${createdCount === 1 ? '' : 's'} created`)
+          if (enrolledCount > 0) parts.push(`${enrolledCount} enrolled`)
+          if (failed?.length) parts.push(`${failed.length} failed`)
+          setNotice(`PDF import complete: ${parts.join(', ') || 'no changes made'}.`)
+        }}
+      />
+    )}
   </div></AdminLayout>
 }
 
