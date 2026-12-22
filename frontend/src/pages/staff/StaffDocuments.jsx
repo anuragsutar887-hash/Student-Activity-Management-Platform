@@ -67,7 +67,7 @@ export default function StaffDocuments() {
 
   return (
     <StaffLayout title="Documents">
-      <main className="space-y-5">
+      <div className="space-y-5">
         <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Approved Certificates</h2>
 
         <div className="grid gap-3 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 sm:grid-cols-2 lg:grid-cols-5">
@@ -179,7 +179,7 @@ export default function StaffDocuments() {
           onClose={() => setSelectedActivity(null)}
           activity={selectedActivity}
         />
-      </main>
+      </div>
     </StaffLayout>
   )
 }

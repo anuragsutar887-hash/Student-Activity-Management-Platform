@@ -4,134 +4,432 @@
 
 :root {
   color-scheme: light;
-  --brand-primary: #d99a28;
-  --brand-primary-hover: #b47b16;
-  --brand-primary-light: #fef9ee;
-  --brand-midnight: #090b10;
-  --brand-gold: #f5b544;
-  --brand-gold-glow: rgba(245, 181, 68, 0.4);
-  --neon-cyan: #00d2ff;
-  --neon-cyan-glow: rgba(0, 210, 255, 0.3);
-  --achievement-gold: #f5b544;
-  --achievement-gold-glow: #ffb800;
-  --success: #10b981;
-  --success-dark: #059669;
-  --success-light: #d1fae5;
-  --danger: #f43f5e;
-  --app-background: #f7f8fa;
+
+  /* Primary Brand */
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-primary-light: #eff6ff;
+  --color-navy: #142b4a;
+  --color-navy-hover: #1e3a5f;
+
+  /* Backgrounds */
+  --color-bg-main: #f5f7fb;
+  --color-bg-card: #ffffff;
+  --color-bg-secondary: #f1f5f9;
+  --color-bg-input: #ffffff;
+  --color-bg-table-head: #f8fafc;
+
+  /* Text */
+  --color-text-primary: #142b4a;
+  --color-text-secondary: #64748b;
+  --color-text-muted: #94a3b8;
+  --color-text-inverted: #ffffff;
+
+  /* Borders */
+  --color-border-default: #e2e8f0;
+  --color-border-strong: #cbd5e1;
+  --color-border-focus: #2563eb;
+
+  /* Status */
+  --color-success: #0f9d8a;
+  --color-success-bg: #ecfdf5;
+  --color-warning: #f59e0b;
+  --color-warning-text: #b45309;
+  --color-warning-bg: #fffbeb;
+  --color-danger: #dc2626;
+  --color-danger-bg: #fef2f2;
+  --color-info: #2563eb;
+  --color-info-bg: #eff6ff;
+
+  /* Typography */
+  --font-heading: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-body: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+  /* Spacing & Radius */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-pill: 9999px;
+
+  /* Shadows */
+  --shadow-card: 0 2px 12px rgba(20, 43, 74, 0.05);
+  --shadow-card-hover: 0 6px 20px rgba(20, 43, 74, 0.08);
+  --shadow-dropdown: 0 8px 24px rgba(20, 43, 74, 0.10);
+  --shadow-modal: 0 12px 40px rgba(20, 43, 74, 0.15);
+
+  /* Layout */
+  --sidebar-width: 250px;
+  --sidebar-collapsed-width: 74px;
+  --topbar-height: 68px;
+
+  /* Legacy aliases for compatibility */
+  --brand-primary: #2563eb;
+  --brand-primary-hover: #1d4ed8;
+  --brand-primary-light: #eff6ff;
+  --brand-midnight: #142b4a;
+  --success: #0f9d8a;
+  --success-dark: #0d8575;
+  --success-light: #ecfdf5;
+  --danger: #dc2626;
+  --app-background: #f5f7fb;
   --surface-card: #ffffff;
-  --surface-nested: #f1f3f7;
+  --surface-nested: #f1f5f9;
   --border-primary: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
+  --text-primary: #142b4a;
+  --text-secondary: #64748b;
   --text-muted: #94a3b8;
 }
 
-.dark {
-  color-scheme: dark;
-  --brand-primary: #f5b544;
-  --brand-primary-hover: #e5a83b;
-  --brand-primary-light: rgba(245, 181, 68, 0.12);
-  --brand-midnight: #090b10;
-  --brand-gold: #f5b544;
-  --brand-gold-glow: rgba(245, 181, 68, 0.35);
-  --app-background: #090b10;
-  --surface-card: #111420;
-  --surface-nested: #161a29;
-  --border-primary: #1f2538;
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #64748b;
-}
-
 @theme {
-  --color-slate-50: #f7f8fa;
-  --color-slate-100: #f0f2f6;
-  --color-slate-800: #121522;
-  --color-slate-900: #0c0e16;
-  --color-slate-950: #08090f;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-heading: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
 
-  /* Black Gold Elite Theme Tokens */
-  --color-gold-50: #fffdf5;
-  --color-gold-100: #fef8e7;
-  --color-gold-200: #fdecc4;
-  --color-gold-300: #fbdb96;
-  --color-gold-400: #f7c35f;
-  --color-gold-500: #f5b544;
-  --color-gold-600: #e5a83b;
-  --color-gold-700: #d99a28;
-  --color-gold-800: #925c0e;
-  --color-gold-900: #78480f;
-  --color-gold-950: #452603;
+  /* Neutral Slate mapped cleanly to design system */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e3a5f;
+  --color-slate-900: #142b4a;
+  --color-slate-950: #0f213a;
 
-  /* Global Brand Accent Tokens (Mapped to Gold Elite Palette) */
-  --color-indigo-50: #fefce8;
-  --color-indigo-100: #fef9c3;
-  --color-indigo-200: #fef08a;
-  --color-indigo-300: #fde047;
-  --color-indigo-400: #facc15;
-  --color-indigo-500: #f5b544;
-  --color-indigo-600: #e5a83b;
-  --color-indigo-700: #d99a28;
-  --color-indigo-800: #925c0e;
-  --color-indigo-900: #231d10;
-  --color-indigo-950: #0f121d;
+  /* Brand Navy */
+  --color-navy-900: #142b4a;
+  --color-navy-800: #1e3a5f;
+  --color-navy-700: #264873;
+
+  /* Primary Brand Blue (also aliases indigo-* for consistent heritage components) */
+  --color-brand-50: #eff6ff;
+  --color-brand-100: #dbeafe;
+  --color-brand-200: #bfdbfe;
+  --color-brand-500: #3b82f6;
+  --color-brand-600: #2563eb;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1e40af;
+
+  --color-indigo-50: #eff6ff;
+  --color-indigo-100: #dbeafe;
+  --color-indigo-200: #bfdbfe;
+  --color-indigo-300: #93c5fd;
+  --color-indigo-400: #60a5fa;
+  --color-indigo-500: #3b82f6;
+  --color-indigo-600: #2563eb;
+  --color-indigo-700: #2563eb;
+  --color-indigo-800: #1d4ed8;
+  --color-indigo-900: #1e3a5f;
+  --color-indigo-950: #142b4a;
+
+  /* Success Teal */
+  --color-emerald-50: #ecfdf5;
+  --color-emerald-100: #d1fae5;
+  --color-emerald-200: #a7f3d0;
+  --color-emerald-500: #0f9d8a;
+  --color-emerald-600: #0f9d8a;
+  --color-emerald-700: #0d8575;
+  --color-emerald-800: #0b6f62;
+
+  /* Warning Amber */
+  --color-amber-50: #fffbeb;
+  --color-amber-100: #fef3c7;
+  --color-amber-200: #fde68a;
+  --color-amber-500: #f59e0b;
+  --color-amber-600: #d97706;
+  --color-amber-700: #b45309;
+  --color-amber-800: #92400e;
+
+  /* Danger Red */
+  --color-rose-50: #fef2f2;
+  --color-rose-100: #fee2e2;
+  --color-rose-200: #fecaca;
+  --color-rose-500: #dc2626;
+  --color-rose-600: #dc2626;
+  --color-rose-700: #b91c1c;
+  --color-rose-800: #991b1b;
 }
 
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; overflow-x: hidden; }
-html, body, #root { margin: 0; min-height: 100%; overflow-x: hidden; }
-body {
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  background: var(--app-background);
-  color: var(--text-primary);
-  text-rendering: optimizeLegibility;
-  -webkit-font-smoothing: antialiased;
-}
-button, input, select, textarea { font: inherit; }
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-.dashboard-hero {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  border-radius: 1.5rem;
-  background: linear-gradient(135deg, #090b10 0%, #111422 45%, #181d2e 100%);
-  border: 1px solid rgba(245, 181, 68, 0.28);
-  box-shadow: 0 20px 40px -15px rgba(0, 0, 0, 0.7), 0 0 25px -4px rgba(245, 181, 68, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.08);
-  color: white;
+  html {
+    scroll-behavior: smooth;
+    overflow-x: hidden;
+    font-size: 16px;
+  }
+
+  html, body, #root {
+    margin: 0;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  body {
+    font-family: var(--font-body);
+    font-size: 14px;
+    line-height: 1.5;
+    background-color: var(--color-bg-main);
+    color: var(--color-text-primary);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    color: var(--color-text-primary);
+  }
+
+  button, input, select, textarea {
+    font-family: var(--font-body);
+  }
 }
-.dashboard-hero > * { position: relative; z-index: 1; }
-.dashboard-hero::before {
-  position: absolute;
-  z-index: 0;
-  bottom: -4.5rem;
-  left: -3.5rem;
-  width: 17rem;
-  height: 17rem;
+
+@layer components {
+  .font-heading {
+    font-family: var(--font-heading);
+  }
+
+  /* Reusable Enterprise SaaS Surface Utilities */
+  .saas-card {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    transition: box-shadow 180ms ease, border-color 180ms ease;
+  }
+
+  .saas-card-hover:hover {
+    box-shadow: var(--shadow-card-hover);
+    border-color: var(--color-border-strong);
+  }
+
+  .saas-input {
+    height: 42px;
+    width: 100%;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-default);
+    background-color: var(--color-bg-input);
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--color-text-primary);
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .saas-input::placeholder {
+    color: var(--color-text-muted);
+  }
+
+  .saas-input:focus {
+    border-color: var(--color-border-focus);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  .saas-select {
+    height: 42px;
+    width: 100%;
+    border-radius: var(--radius-md);
+    border: 1px solid var(--color-border-default);
+    background-color: var(--color-bg-input);
+    padding: 0 12px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--color-text-primary);
+    outline: none;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  .saas-select:focus {
+    border-color: var(--color-border-focus);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  }
+
+  .saas-label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    margin-bottom: 6px;
+  }
+
+  .saas-dropdown {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-dropdown);
+  }
+
+  .saas-modal {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-xl);
+    box-shadow: var(--shadow-modal);
+  }
+
+  /* Dashboard Welcome Header (Clean, enterprise, minimal) */
+  .dashboard-hero {
+    position: relative;
+    border-radius: 12px;
+    background-color: #142b4a;
+    border: 1px solid #1e3a5f;
+    box-shadow: var(--shadow-card);
+    color: #ffffff;
+  }
+
+  .dashboard-hero :where(h1, h2, h3, p) {
+    color: inherit;
+  }
+
+  /* Table styling */
+  .saas-table-wrap {
+    background-color: var(--color-bg-card);
+    border: 1px solid var(--color-border-default);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-card);
+    overflow: hidden;
+  }
+
+  .saas-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+  }
+
+  .saas-table thead tr {
+    background-color: var(--color-bg-table-head);
+    border-bottom: 1px solid var(--color-border-default);
+  }
+
+  .saas-table thead th {
+    padding: 12px 16px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--color-text-secondary);
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .saas-table tbody tr {
+    border-bottom: 1px solid var(--color-border-default);
+    transition: background-color 150ms ease;
+  }
+
+  .saas-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .saas-table tbody tr:hover {
+    background-color: #f8fafc;
+  }
+
+  .saas-table tbody td {
+    padding: 14px 16px;
+    font-size: 13px;
+    color: var(--color-text-primary);
+    vertical-align: middle;
+  }
+}
+
+/* Subtle Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(245, 181, 68, 0.22) 0%, rgba(245, 181, 68, 0) 70%);
-  content: "";
-  pointer-events: none;
 }
-.dashboard-hero::after {
-  position: absolute;
-  z-index: 0;
-  top: -4.5rem;
-  right: -2.5rem;
-  width: 19rem;
-  height: 19rem;
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Sidebar scrollbar */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.16);
   border-radius: 9999px;
-  background: radial-gradient(circle, rgba(245, 181, 68, 0.16) 0%, rgba(245, 181, 68, 0) 70%);
-  content: "";
-  pointer-events: none;
 }
-.dashboard-hero :where(h1,h2,h3,p) { color: inherit; }
-.modal-backdrop-enter { animation: modal-fade-in 160ms ease-out both; }
-.modal-panel-enter { animation: modal-scale-in 180ms ease-out both; }
-@keyframes modal-fade-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes modal-scale-in { from { opacity: 0; transform: scale(.98) translateY(4px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-@keyframes page-enter { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-@media (prefers-reduced-motion: no-preference) { main { animation: page-enter 220ms ease-out both; } }
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.28);
+}
+
+/* Micro-interactions */
+.modal-backdrop-enter {
+  animation: modal-fade-in 180ms ease-out both;
+}
+
+.modal-panel-enter {
+  animation: modal-scale-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.toast-enter {
+  animation: toast-slide-in 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dropdown-enter {
+  animation: dropdown-fade-in 160ms ease-out both;
+}
+
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-scale-in {
+  from { opacity: 0; transform: scale(0.97) translateY(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes toast-slide-in {
+  from { opacity: 0; transform: translateX(16px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes dropdown-fade-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes page-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .page-transition {
+    animation: page-enter 200ms ease-out both;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+  }
 }

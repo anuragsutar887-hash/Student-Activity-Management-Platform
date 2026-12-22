@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Search, Shield } from 'lucide-react'
 import AdminLayout from '../../layouts/AdminLayout.jsx'
 import { getAuditLogs } from '../../services/academicService.js'
@@ -78,19 +78,19 @@ export default function AuditLog() {
 
         {/* Summary Cards */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4">
+          <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4">
             <p className="text-xs text-slate-400">Total Records</p>
             <p className="text-2xl font-bold text-indigo-600">{logs.length}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4">
+          <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4">
             <p className="text-xs text-slate-400">Staff Events</p>
             <p className="text-2xl font-bold text-violet-600">{logs.filter(l => l.action.startsWith('staff')).length}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4">
+          <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4">
             <p className="text-xs text-slate-400">Activity Reviews</p>
             <p className="text-2xl font-bold text-emerald-600">{logs.filter(l => l.action.startsWith('activity')).length}</p>
           </div>
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4">
+          <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4">
             <p className="text-xs text-slate-400">Enrollment Events</p>
             <p className="text-2xl font-bold text-teal-600">{logs.filter(l => l.action.startsWith('student')).length}</p>
           </div>
@@ -124,7 +124,7 @@ export default function AuditLog() {
         </div>
 
         {/* Log Table */}
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 overflow-hidden">
+        <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 overflow-hidden">
           {paginated.length === 0 ? (
             <div className="p-12 text-center">
               <Shield className="mx-auto mb-3 text-slate-300" size={40} />

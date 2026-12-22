@@ -22,7 +22,7 @@ const emptyForm = {
   certificate_data: '',
 }
 
-const inputClass = 'mt-1.5 h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10'
+const inputClass = 'mt-1.5 h-[42px] w-full rounded-[8px] border border-[#E2E8F0] bg-white px-3.5 text-[14px] text-[#142B4A] outline-none transition placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:ring-3 focus:ring-[#2563EB]/12'
 
 export default function AddActivity() {
   const location = useLocation()
@@ -92,8 +92,8 @@ export default function AddActivity() {
   }
 
   return (
-    <StudentLayout title={existing ? 'Edit Achievement' : 'Add Achievement'}>
-      <main className="mx-auto max-w-4xl">
+    <StudentLayout title={existing ? 'Edit Activity' : 'Upload Activity'}>
+      <div className="mx-auto max-w-4xl">
         <button
           type="button"
           onClick={() => navigate(-1)}
@@ -122,7 +122,7 @@ export default function AddActivity() {
           </div>
         )}
 
-        <form onSubmit={(e) => e.preventDefault()} className="space-y-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm sm:p-8" noValidate>
+        <form onSubmit={(e) => e.preventDefault()} className="space-y-6 rounded-[12px] border border-[#E2E8F0] bg-white p-6 shadow-[0_2px_12px_rgba(20,43,74,0.05)] sm:p-8" noValidate>
           {/* Wireframe #2 Form Fields */}
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Activity Name" error={errors.name} required>
@@ -197,7 +197,7 @@ export default function AddActivity() {
               rows="4"
               value={form.description}
               onChange={(e) => setField('description', e.target.value)}
-              className="mt-1.5 w-full rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 py-3 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10"
+              className="mt-1.5 w-full rounded-[8px] border border-[#E2E8F0] bg-white px-3.5 py-3 text-[14px] text-[#142B4A] outline-none transition placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:ring-3 focus:ring-[#2563EB]/12"
             />
           </Field>
 
@@ -260,7 +260,7 @@ export default function AddActivity() {
             </Button>
           </div>
         </form>
-      </main>
+      </div>
     </StudentLayout>
   )
 }

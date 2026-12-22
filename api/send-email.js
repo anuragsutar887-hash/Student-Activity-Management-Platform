@@ -1,4 +1,25 @@
+import crypto from 'node:crypto'
 import nodemailer from 'nodemailer'
+
+const TOKEN_TTL_MS = 30 * 60 * 1000
+
+function getSigningSecret() {
+  return (
+    process.env.RESET_TOKEN_SECRET?.trim() ||
+    process.env.SMTP_PASS?.trim() ||
+    process.env.RESEND_API_KEY?.trim() ||
+    'itvertex-portal-reset-secret-2026'
+  )
+}
+
+function signResetToken(payload) {
+  const encoded = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url')
+  const signature = crypto
+    .createHmac('sha256', getSigningSecret())
+    .update(encoded)
+    .digest('base64url')
+  return `${encoded}.${signature}`
+}
 
 function escapeHtml(value) {
   return String(value ?? '')
@@ -177,11 +198,14 @@ export default async function handler(req, res) {
     action_url: actionUrl,
     expiry_time: expiryTime = '30 minutes',
     platform_url: platformUrl = 'https://itvertex.vercel.app',
+    reset_payload: resetPayload,
   } = body || {}
 
   const cleanTo = String(to || userEmail || '').trim().toLowerCase()
   const cleanName = String(userName || '').trim() || 'User'
-  const cleanActionUrl = String(actionUrl || '').trim()
+  const cleanPlatformUrl = /^https?:\/\/.+/.test(String(platformUrl || '').trim())
+    ? String(platformUrl).trim().replace(/\/+$/, '')
+    : 'https://itvertex.vercel.app'
 
   if (!['first_setup', 'forgot_password'].includes(type)) {
     return res.status(400).json({ error: 'Invalid email type.' })
@@ -189,6 +213,30 @@ export default async function handler(req, res) {
   if (!cleanTo || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanTo)) {
     return res.status(400).json({ error: 'Valid recipient email is required.' })
   }
+
+  let signedToken = null
+  let cleanActionUrl = String(actionUrl || '').trim()
+  if (resetPayload && typeof resetPayload === 'object' && resetPayload.identifier) {
+    const now = Date.now()
+    const tokenPayload = {
+      v: 1,
+      jti: crypto.randomUUID().replaceAll('-', ''),
+      purpose: type,
+      role: String(resetPayload.role || 'student').toLowerCase(),
+      identifier: String(resetPayload.identifier || '').trim(),
+      name: String(resetPayload.name || cleanName).trim(),
+      rollNo: String(resetPayload.rollNo || '').trim().toUpperCase(),
+      personalEmail: String(resetPayload.personalEmail || cleanTo).trim().toLowerCase(),
+      department: String(resetPayload.department || 'Information Technology').trim(),
+      year: String(resetPayload.year || '2nd Year').trim(),
+      designation: String(resetPayload.designation || '').trim(),
+      iat: now,
+      exp: now + TOKEN_TTL_MS,
+    }
+    signedToken = signResetToken(tokenPayload)
+    cleanActionUrl = `${cleanPlatformUrl}/reset-password?token=${encodeURIComponent(signedToken)}`
+  }
+
   if (!/^https?:\/\/.+/.test(cleanActionUrl)) {
     return res.status(400).json({ error: 'Valid reset URL is required.' })
   }
@@ -199,7 +247,7 @@ export default async function handler(req, res) {
     userEmail: String(userEmail || cleanTo).trim().toLowerCase(),
     actionUrl: cleanActionUrl,
     expiryTime,
-    platformUrl,
+    platformUrl: cleanPlatformUrl,
   })
 
   const smtpUser = process.env.SMTP_USER?.trim()
@@ -231,6 +279,7 @@ export default async function handler(req, res) {
         provider: 'smtp',
         to: cleanTo,
         messageId: info.messageId,
+        token: signedToken,
       })
     } catch (err) {
       return res.status(502).json({
@@ -268,6 +317,7 @@ export default async function handler(req, res) {
         provider: 'resend',
         to: cleanTo,
         messageId: result?.id || null,
+        token: signedToken,
       })
     } catch (err) {
       return res.status(502).json({

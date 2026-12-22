@@ -162,7 +162,7 @@ export default function Reports({ role: roleProp }) {
     const table = rowsForExport()
       .map(
         (row, idx) =>
-          `<tr style="${idx === 0 ? 'background:#4338ca;color:#fff;font-weight:bold;' : 'border-bottom:1px solid #e2e8f0;'}">${row
+          `<tr style="${idx === 0 ? 'background:#142B4A;color:#fff;font-weight:bold;' : 'border-bottom:1px solid #E2E8F0;'}">${row
             .map((value) => `<td style="padding:8px 12px;">${String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;')}</td>`)
             .join('')}</tr>`
       )
@@ -184,7 +184,7 @@ export default function Reports({ role: roleProp }) {
 
   return (
     <Layout title="Reports & Analytics">
-      <main className="printable-report">
+      <div className="printable-report">
         {/* Header */}
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-3xl">
@@ -212,7 +212,7 @@ export default function Reports({ role: roleProp }) {
         {/* Filters */}
         <section
           aria-label="Report filters"
-          className={`mb-6 grid gap-3 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5 shadow-sm sm:grid-cols-2 ${departments.length > 1 ? 'lg:grid-cols-4 xl:grid-cols-7' : 'lg:grid-cols-3 xl:grid-cols-6'}`}
+          className={`mb-6 grid gap-3 rounded-[12px] border border-[#E2E8F0] bg-white p-5 shadow-[0_2px_12px_rgba(20,43,74,0.05)] sm:grid-cols-2 ${departments.length > 1 ? 'lg:grid-cols-4 xl:grid-cols-7' : 'lg:grid-cols-3 xl:grid-cols-6'}`}
         >
           {departments.length > 1 && (
             <div>
@@ -350,21 +350,22 @@ export default function Reports({ role: roleProp }) {
             {categoryData.length > 0 ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={categoryData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#94a3b8' }} stroke="#94a3b8" />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94a3b8' }} stroke="#94a3b8" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis dataKey="name" tick={{ fontSize: 10, fill: '#64748B' }} axisLine={{ stroke: '#E2E8F0' }} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
-                      borderRadius: '12px',
-                      color: '#f8fafc',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '8px',
+                      boxShadow: '0 8px 24px rgba(20,43,74,0.10)',
+                      color: '#142B4A',
                       fontSize: '12px',
                     }}
                   />
                   <Bar
                     dataKey="value"
-                    fill="#6366f1"
+                    fill="#2563EB"
                     maxBarSize={36}
                     radius={[6, 6, 0, 0]}
                     isAnimationActive={false}
@@ -383,21 +384,22 @@ export default function Reports({ role: roleProp }) {
             {levelData.some((l) => l.value > 0) ? (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={levelData}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} stroke="#94a3b8" />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94a3b8' }} stroke="#94a3b8" />
+                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={{ stroke: '#E2E8F0' }} tickLine={false} />
+                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
-                      borderRadius: '12px',
-                      color: '#f8fafc',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '8px',
+                      boxShadow: '0 8px 24px rgba(20,43,74,0.10)',
+                      color: '#142B4A',
                       fontSize: '12px',
                     }}
                   />
                   <Bar
                     dataKey="value"
-                    fill="#f97316"
+                    fill="#0F9D8A"
                     maxBarSize={36}
                     radius={[6, 6, 0, 0]}
                     isAnimationActive={false}
@@ -433,22 +435,23 @@ export default function Reports({ role: roleProp }) {
                           key={item.name}
                           fill={
                             item.name === 'Verified'
-                              ? '#10b981'
+                              ? '#0F9D8A'
                               : item.name === 'Pending'
-                              ? '#f59e0b'
+                              ? '#F59E0B'
                               : item.name === 'Rejected'
-                              ? '#f43f5e'
-                              : '#64748b'
+                              ? '#DC2626'
+                              : '#64748B'
                           }
                         />
                       ))}
                   </Pie>
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
-                      borderRadius: '12px',
-                      color: '#f8fafc',
+                      backgroundColor: '#FFFFFF',
+                      border: '1px solid #E2E8F0',
+                      borderRadius: '8px',
+                      boxShadow: '0 8px 24px rgba(20,43,74,0.10)',
+                      color: '#142B4A',
                       fontSize: '12px',
                     }}
                   />
@@ -468,40 +471,40 @@ export default function Reports({ role: roleProp }) {
         </section>
 
         {/* Student-wise report Table */}
-        <section className="mt-8 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 sm:p-6 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Student Activity Distribution</h2>
-            <span className="rounded-full bg-indigo-50 dark:bg-indigo-950/60 px-3 py-1 text-xs font-bold text-indigo-700 dark:text-indigo-300">
+        <section className="mt-8 saas-table-wrap">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E2E8F0] px-5 py-4">
+            <h2 className="font-heading text-[16px] font-semibold text-[#142B4A]">Student Activity Distribution</h2>
+            <span className="rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[12px] font-semibold text-[#2563EB]">
               {distribution.length}
             </span>
           </div>
 
           <div className="max-h-80 overflow-x-auto overflow-y-auto">
-            <table className="w-full min-w-[480px] text-left text-sm">
-              <thead className="sticky top-0 bg-slate-50 dark:bg-[#161a29] text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-300 border-b border-slate-200 dark:border-slate-700">
+            <table className="saas-table min-w-[480px]">
+              <thead className="sticky top-0 z-10">
                 <tr>
-                  <th className="px-4 py-3">Student Name</th>
-                  <th className="px-4 py-3">Department</th>
-                  <th className="px-4 py-3">Year</th>
-                  <th className="px-4 py-3 text-right">Activities</th>
+                  <th>Student Name</th>
+                  <th>Department</th>
+                  <th>Year</th>
+                  <th className="text-right">Activities</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700/80">
+              <tbody>
                 {distribution.length > 0 ? (
                   distribution.map((item) => {
                     const student = students.find((s) => s.name === item.name)
                     return (
-                      <tr key={item.name} className="hover:bg-slate-50/60 dark:hover:bg-slate-700/30">
-                        <td className="px-4 py-3 font-semibold text-slate-800 dark:text-slate-100">{item.name}</td>
-                        <td className="px-4 py-3 text-slate-600 dark:text-slate-300">{student?.department || '—'}</td>
-                        <td className="px-4 py-3 text-slate-500 dark:text-slate-400">{student?.year || '—'}</td>
-                        <td className="px-4 py-3 text-right font-bold text-indigo-700 dark:text-[#f5b544]">{item.count}</td>
+                      <tr key={item.name}>
+                        <td className="font-semibold text-[#142B4A]">{item.name}</td>
+                        <td className="text-[#64748B]">{student?.department || '—'}</td>
+                        <td className="text-[#64748B]">{student?.year || '—'}</td>
+                        <td className="text-right font-semibold text-[#2563EB]">{item.count}</td>
                       </tr>
                     )
                   })
                 ) : (
                   <tr>
-                    <td colSpan={4} className="py-8 text-center text-sm text-slate-500 dark:text-slate-400">
+                    <td colSpan={4} className="py-8 text-center text-[13px] text-[#64748B]">
                       No matching student activity records.
                     </td>
                   </tr>
@@ -510,14 +513,14 @@ export default function Reports({ role: roleProp }) {
             </table>
           </div>
         </section>
-      </main>
+      </div>
     </Layout>
   )
 }
 
 function Chart({ title, children }) {
   return (
-    <section className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 sm:p-6 shadow-sm">
+    <section className="min-w-0 saas-card p-4 sm:p-6">
       <h3 className="mb-4 text-base font-bold text-slate-900 dark:text-slate-100">{title}</h3>
       <div className="h-72 w-full min-w-0">{children}</div>
     </section>

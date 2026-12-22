@@ -59,47 +59,33 @@ export default function CertificateModal({ open, onClose, activity, allowUnappro
   <meta charset="UTF-8">
   <title>Certificate - ${activityName}</title>
   <style>
-    body { font-family: 'Times New Roman', serif; background: #f8fafc; padding: 40px; display: flex; justify-content: center; }
-    .cert { width: 800px; padding: 50px; background: #fff; border: 12px double #1e1b4b; text-align: center; box-shadow: 0 4px 20px rgba(0,0,0,0.1); border-radius: 8px; }
-    .header { font-size: 14px; letter-spacing: 3px; color: #4338ca; font-weight: bold; text-transform: uppercase; margin-bottom: 20px; }
-    .title { font-size: 34px; color: #1e1b4b; font-weight: 700; margin-bottom: 10px; }
-    .sub { font-size: 16px; color: #64748b; margin-bottom: 30px; font-style: italic; }
-    .name { font-size: 28px; color: #312e81; font-weight: bold; border-bottom: 2px solid #c7d2fe; display: inline-block; padding: 0 30px 6px; margin: 15px 0; }
-    .details { font-size: 16px; line-height: 1.8; color: #334155; margin: 25px auto; max-width: 650px; }
-    .highlight { font-weight: bold; color: #1e1b4b; }
-    .footer { margin-top: 50px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 40px; }
+    body { font-family: Georgia, serif; background: #F5F7FB; padding: 40px; display: flex; justify-content: center; }
+    .cert { width: 800px; padding: 50px; background: #fff; border: 10px double #142B4A; text-align: center; border-radius: 8px; }
+    .header { font-family: Inter, sans-serif; font-size: 13px; letter-spacing: 3px; color: #2563EB; font-weight: bold; text-transform: uppercase; margin-bottom: 18px; }
+    .title { font-size: 32px; color: #142B4A; font-weight: 700; margin-bottom: 10px; }
+    .name { font-size: 28px; color: #142B4A; font-weight: bold; border-bottom: 2px solid #2563EB; display: inline-block; padding: 0 30px 6px; margin: 15px 0; }
+    .details { font-family: Inter, sans-serif; font-size: 15px; line-height: 1.8; color: #334155; margin: 24px auto; max-width: 650px; }
+    .footer { margin-top: 48px; display: flex; justify-content: space-between; align-items: flex-end; padding: 0 40px; font-family: Inter, sans-serif; }
     .sign-box { text-align: center; }
-    .sign-line { width: 180px; border-top: 1px solid #94a3b8; margin-bottom: 8px; }
-    .stamp { display: inline-block; border: 3px solid ${status === 'Verified' ? '#059669' : '#d97706'}; color: ${status === 'Verified' ? '#059669' : '#d97706'}; padding: 8px 16px; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; border-radius: 6px; transform: rotate(-5deg); }
+    .sign-line { width: 180px; border-top: 1px solid #94A3B8; margin-bottom: 8px; }
+    .stamp { display: inline-block; border: 2px solid ${status === 'Verified' ? '#0F9D8A' : '#F59E0B'}; color: ${status === 'Verified' ? '#0F9D8A' : '#B45309'}; padding: 6px 14px; font-weight: bold; letter-spacing: 2px; border-radius: 6px; }
   </style>
 </head>
 <body>
   <div class="cert">
-    <div class="header">IT VERTEX</div>
+    <div class="header">ITVERTEX &bull; Department of Information Technology</div>
     <div class="title">Certificate of Achievement</div>
     <p>This is to certify that</p>
     <div class="name">${studentName}</div>
-    <p style="font-size: 14px; color: #64748b;">Roll No: ${rollNo} · Dept: ${department}</p>
+    <p style="font-size:13px;color:#64748B;font-family:Inter,sans-serif;">Roll No: ${rollNo} &bull; Dept: ${department}</p>
     <div class="details">
-      has participated in <span class="highlight">${activityName}</span>,
-      organized by <span class="highlight">${organizer}</span> (${level} · ${category}) on <span class="highlight">${date}</span>.
-      <br><br>
-      Achievement: <span class="highlight" style="color: #4338ca;">${achievement}</span>
+      has participated in <strong>${activityName}</strong>, organized by <strong>${organizer}</strong> (${level} &bull; ${category}) on <strong>${date}</strong>.<br><br>
+      Achievement: <strong style="color:#2563EB;">${achievement}</strong>
     </div>
     <div class="footer">
-      <div class="sign-box">
-        <div class="sign-line"></div>
-        <p style="font-size: 13px; font-weight: bold; color: #1e1b4b;">${verifiedBy}</p>
-        <p style="font-size: 11px; color: #64748b;">Coordinator</p>
-      </div>
-      <div>
-        <div class="stamp">${status === 'Verified' ? 'VERIFIED' : status.toUpperCase()}</div>
-      </div>
-      <div class="sign-box">
-        <div class="sign-line"></div>
-        <p style="font-size: 13px; font-weight: bold; color: #1e1b4b;">Administration</p>
-        <p style="font-size: 11px; color: #64748b;">IT VERTEX</p>
-      </div>
+      <div class="sign-box"><div class="sign-line"></div><p style="font-size:13px;font-weight:bold;color:#142B4A;margin:0;">${verifiedBy}</p><p style="font-size:11px;color:#64748B;margin:2px 0 0;">Coordinator</p></div>
+      <div class="stamp">${status === 'Verified' ? 'VERIFIED' : status.toUpperCase()}</div>
+      <div class="sign-box"><div class="sign-line"></div><p style="font-size:13px;font-weight:bold;color:#142B4A;margin:0;">Administration</p><p style="font-size:11px;color:#64748B;margin:2px 0 0;">ITVERTEX</p></div>
     </div>
   </div>
 </body>
@@ -122,20 +108,20 @@ export default function CertificateModal({ open, onClose, activity, allowUnappro
       onMouseDown={(e) => {
         if (e.target === e.currentTarget) onClose?.()
       }}
-      className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/75 p-3 sm:p-6 backdrop-blur-xs"
+      className="modal-backdrop-enter fixed inset-0 z-[100] flex items-center justify-center bg-[#142B4A]/55 p-3 sm:p-6 backdrop-blur-[2px]"
     >
-      <div className="flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-2xl text-slate-900 dark:text-slate-100">
-        {/* Fixed Modal Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 px-4 py-3 sm:px-6 sm:py-4">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300">
-              <Award size={18} />
+      <div className="modal-panel-enter flex max-h-[90dvh] w-full max-w-3xl flex-col overflow-hidden rounded-[16px] border border-[#E2E8F0] bg-white shadow-[0_12px_40px_rgba(20,43,74,0.18)]">
+        {/* Header */}
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[#E2E8F0] px-5 py-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[10px] bg-[#EFF6FF] text-[#2563EB]">
+              <Award size={20} />
             </span>
             <div className="min-w-0">
-              <h2 id="cert-dialog-title" className="text-sm font-bold text-slate-900 dark:text-slate-100 sm:text-base truncate">
+              <h2 id="cert-dialog-title" className="truncate font-heading text-[16px] font-semibold text-[#142B4A]">
                 {activityName}
               </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
+              <p className="truncate text-[12px] text-[#64748B]">
                 {studentName} &bull; {rollNo}
               </p>
             </div>
@@ -144,104 +130,85 @@ export default function CertificateModal({ open, onClose, activity, allowUnappro
             type="button"
             aria-label="Close certificate dialog"
             onClick={onClose}
-            className="shrink-0 rounded-xl p-2 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-200"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[8px] text-[#64748B] hover:bg-[#F1F5F9] hover:text-[#142B4A] cursor-pointer"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
-        {/* Scrollable Modal Body */}
-        <div className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        {/* Body */}
+        <div className="min-h-0 flex-1 overflow-y-auto p-5 space-y-4">
           {!isUnlocked ? (
-            <div className="rounded-2xl border border-amber-200 dark:border-amber-800/60 bg-amber-50/70 dark:bg-amber-950/30 p-8 text-center">
-              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300">
+            <div className="rounded-[12px] border border-[#FDE68A] bg-[#FFFBEB] p-8 text-center">
+              <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-white text-[#F59E0B] shadow-xs">
                 <Lock size={22} />
               </span>
-              <h3 className="mt-4 text-base font-bold text-slate-900 dark:text-slate-100">
-                Certificate Locked
-              </h3>
-              <p className="mt-2 mx-auto max-w-md text-xs text-slate-600 dark:text-slate-400">
-                Pending {authorityLabel} approval.
-              </p>
+              <h3 className="mt-4 font-heading text-[16px] font-semibold text-[#142B4A]">Certificate Locked</h3>
+              <p className="mt-1.5 text-[13px] text-[#B45309]">Pending {authorityLabel} approval.</p>
             </div>
           ) : (
             <>
               {hasUploadedFile ? (
                 <div className="space-y-3">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                    <FileUp size={14} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
+                  <div className="flex items-center gap-2 text-[12px] font-medium text-[#64748B]">
+                    <FileUp size={14} className="shrink-0 text-[#2563EB]" />
                     <span className="truncate">{activity.certificate}</span>
                   </div>
-
                   {isImage && (
-                    <div className="flex items-center justify-center overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-slate-100 dark:bg-slate-950 p-2">
-                      <img
-                        src={certData}
-                        alt={`Certificate for ${activityName}`}
-                        className="max-h-[55dvh] w-auto max-w-full rounded-xl object-contain"
-                      />
+                    <div className="flex items-center justify-center overflow-hidden rounded-[12px] border border-[#E2E8F0] bg-[#F8FAFC] p-2">
+                      <img src={certData} alt={`Certificate for ${activityName}`} className="max-h-[55dvh] w-auto max-w-full rounded-[8px] object-contain" />
                     </div>
                   )}
-
                   {isPdf && (
-                    <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800">
-                      <iframe
-                        src={certData}
-                        title={`Certificate PDF for ${activityName}`}
-                        className="h-[55dvh] w-full border-0"
-                      />
+                    <div className="overflow-hidden rounded-[12px] border border-[#E2E8F0]">
+                      <iframe src={certData} title={`Certificate PDF for ${activityName}`} className="h-[55dvh] w-full border-0" />
                     </div>
                   )}
-
                   {!isImage && !isPdf && (
-                    <div className="flex flex-col items-center justify-center gap-3 rounded-2xl border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 py-10 text-center">
-                      <FileUp size={28} className="text-indigo-600" />
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{activity.certificate}</p>
+                    <div className="flex flex-col items-center justify-center gap-3 rounded-[12px] border border-dashed border-[#CBD5E1] bg-[#F8FAFC] py-10 text-center">
+                      <FileUp size={28} className="text-[#2563EB]" />
+                      <p className="text-[14px] font-semibold text-[#142B4A]">{activity.certificate}</p>
                     </div>
                   )}
                 </div>
               ) : (
-                <div className="relative overflow-hidden rounded-2xl border-4 border-double border-indigo-900/40 bg-gradient-to-br from-amber-50/30 via-white to-indigo-50/30 p-5 sm:p-8 text-slate-900">
-                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-5">
-                    <ShieldCheck size={240} className="text-indigo-950" />
+                <div className="relative overflow-hidden rounded-[12px] border-4 border-double border-[#142B4A]/40 bg-white p-6 sm:p-8 text-[#142B4A]">
+                  <div className="pointer-events-none absolute inset-0 flex items-center justify-center opacity-[0.04]">
+                    <ShieldCheck size={220} className="text-[#142B4A]" />
                   </div>
-
                   <div className="relative z-10 text-center">
-                    <p className="text-xs font-bold uppercase tracking-[0.25em] text-indigo-700">IT VERTEX</p>
-                    <h3 className="mt-2 text-xl sm:text-3xl font-extrabold text-slate-900 font-serif">
+                    <p className="text-[12px] font-semibold uppercase tracking-[0.2em] text-[#2563EB]">
+                      ITVERTEX &bull; Department of IT
+                    </p>
+                    <h3 className="mt-2 font-heading text-[24px] sm:text-[28px] font-bold text-[#142B4A]">
                       Certificate of Achievement
                     </h3>
-
                     <div className="my-5">
-                      <p className="mt-1 inline-block border-b-2 border-indigo-300 px-6 pb-1 text-xl sm:text-2xl font-bold text-indigo-950 font-serif">
+                      <p className="inline-block border-b-2 border-[#2563EB] px-6 pb-1 font-heading text-[22px] sm:text-[26px] font-bold text-[#142B4A]">
                         {studentName}
                       </p>
-                      <p className="mt-2 text-xs text-slate-500">
+                      <p className="mt-2 text-[12px] text-[#64748B]">
                         {rollNo} &bull; {department}
                       </p>
                     </div>
-
-                    <p className="mx-auto max-w-xl text-xs sm:text-sm leading-relaxed text-slate-700">
-                      <span className="font-bold text-slate-950">{activityName}</span> &bull; {date} &bull; {organizer} &bull; {level} ({category})
+                    <p className="mx-auto max-w-xl text-[13px] sm:text-[14px] leading-relaxed text-[#475569]">
+                      <strong className="text-[#142B4A]">{activityName}</strong> &bull; {date} &bull; {organizer} &bull; {level} ({category})
                     </p>
-
-                    <div className="mt-4 inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-white/90 px-4 py-2 shadow-xs">
-                      <Award size={16} className="text-amber-600" />
-                      <span className="text-xs sm:text-sm font-bold text-indigo-950">{achievement}</span>
+                    <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-[#EFF6FF] px-4 py-1.5 text-[13px] font-semibold text-[#2563EB]">
+                      <Award size={15} /> {achievement}
                     </div>
-
-                    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-slate-200/70 pt-4 text-left">
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-[#E2E8F0] pt-4 text-left">
                       <div>
-                        <p className="text-xs font-semibold text-slate-800">{verifiedBy}</p>
-                        <p className="text-[10px] text-slate-500">{verifiedAt}</p>
+                        <p className="text-[13px] font-semibold text-[#142B4A]">{verifiedBy}</p>
+                        <p className="text-[11px] text-[#64748B]">{verifiedAt}</p>
                       </div>
                       <div
-                        className={`inline-flex items-center gap-1.5 rounded-xl border-2 px-3 py-1 text-xs font-bold uppercase ${
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12px] font-semibold ${
                           status === 'Verified'
-                            ? 'border-emerald-600 bg-emerald-50 text-emerald-700'
+                            ? 'bg-[#ECFDF5] text-[#0F9D8A]'
                             : status === 'Rejected'
-                              ? 'border-rose-600 bg-rose-50 text-rose-700'
-                              : 'border-amber-600 bg-amber-50 text-amber-700'
+                              ? 'bg-[#FEF2F2] text-[#DC2626]'
+                              : 'bg-[#FFFBEB] text-[#B45309]'
                         }`}
                       >
                         {status === 'Verified' ? <CheckCircle2 size={14} /> : status === 'Rejected' ? <XCircle size={14} /> : <Clock3 size={14} />}
@@ -252,28 +219,28 @@ export default function CertificateModal({ open, onClose, activity, allowUnappro
                 </div>
               )}
 
-              <div className="rounded-xl border border-slate-100 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-800/60 px-4 py-3 text-xs text-slate-600 dark:text-slate-300">
+              <div className="rounded-[10px] border border-[#E2E8F0] bg-[#F8FAFC] px-4 py-3 text-[12px] text-[#64748B]">
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <span><strong>Name:</strong> {studentName}</span>
-                  <span><strong>Roll:</strong> {rollNo}</span>
-                  <span><strong>Level:</strong> {level}</span>
-                  <span><strong>Status:</strong> {status}</span>
+                  <span><strong className="text-[#142B4A]">Student:</strong> {studentName}</span>
+                  <span><strong className="text-[#142B4A]">Roll:</strong> {rollNo}</span>
+                  <span><strong className="text-[#142B4A]">Level:</strong> {level}</span>
+                  <span><strong className="text-[#142B4A]">Status:</strong> {status}</span>
                 </div>
               </div>
             </>
           )}
         </div>
 
-        {/* Fixed Modal Footer */}
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-slate-100 dark:border-slate-800 px-4 py-3 sm:px-6 sm:py-4 bg-white dark:bg-slate-900">
-          <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400 min-w-0">
-            <FileCheck size={15} className="text-indigo-600 dark:text-indigo-400 shrink-0" />
-            <span className="truncate">{activity.certificate || 'System Certificate'}</span>
+        {/* Footer */}
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#E2E8F0] bg-white px-5 py-3.5">
+          <div className="flex items-center gap-2 text-[12px] text-[#64748B] min-w-0">
+            <FileCheck size={15} className="shrink-0 text-[#2563EB]" />
+            <span className="truncate">{activity.certificate || 'System Generated Certificate'}</span>
           </div>
-          <div className="flex gap-2 ml-auto">
+          <div className="ml-auto flex items-center gap-2">
             <Button variant="secondary" onClick={onClose}>Close</Button>
             {isUnlocked && (
-              <Button onClick={handleDownload} className="gap-1.5">
+              <Button onClick={handleDownload}>
                 <Download size={15} /> Download
               </Button>
             )}

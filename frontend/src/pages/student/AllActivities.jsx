@@ -59,7 +59,7 @@ export default function AllActivities() {
 
   return (
     <StudentLayout title="All Activities">
-      <main className="space-y-6">
+      <div className="space-y-6">
         {/* Page Header */}
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-100">
@@ -214,7 +214,7 @@ export default function AllActivities() {
           onClose={() => setSelectedCertActivity(null)}
           activity={selectedCertActivity}
         />
-      </main>
+      </div>
     </StudentLayout>
   )
 }

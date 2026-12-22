@@ -21,7 +21,7 @@ export default function ActivityDetails() {
 
   return (
     <StudentLayout title="Activity Details">
-      <main className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-4xl">
         <Link
           to="/student/activities"
           className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-amber-400 transition"
@@ -41,7 +41,7 @@ export default function ActivityDetails() {
         ) : (
           <>
             {/* Main Details Card */}
-            <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm sm:p-8">
+            <section className="saas-card p-6 sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
@@ -145,7 +145,7 @@ export default function ActivityDetails() {
             </section>
 
             {/* Review Timeline */}
-            <section className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm">
+            <section className="mt-6 saas-card p-6">
               <h2 className="text-base font-bold text-slate-900 dark:text-slate-100">Verification Timeline</h2>
               <ol className="mt-5 grid gap-4 sm:grid-cols-3">
                 <Timeline
@@ -189,7 +189,7 @@ export default function ActivityDetails() {
             />
           </>
         )}
-      </main>
+      </div>
     </StudentLayout>
   )
 }

@@ -53,7 +53,7 @@ export default function AdminActivityList({ mode = 'all' }) {
 
   return (
     <AdminLayout title={title}>
-      <main>
+      <div>
         <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{title}</h2>
           <div className="flex flex-wrap gap-2">
@@ -114,7 +114,7 @@ export default function AdminActivityList({ mode = 'all' }) {
             Permanently delete <strong>{deleteTarget?.name}</strong> ({deleteTarget?.student_name}) from the portal?
           </p>
         </Modal>
-      </main>
+      </div>
     </AdminLayout>
   )
 }

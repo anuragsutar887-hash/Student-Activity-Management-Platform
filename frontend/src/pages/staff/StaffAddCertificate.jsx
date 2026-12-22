@@ -26,7 +26,7 @@ const emptyForm = {
   certificate_data: '',
 }
 
-const inputClass = 'mt-1.5 h-11 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3.5 text-sm text-slate-900 dark:text-slate-100 outline-none transition focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10'
+const inputClass = 'mt-1.5 h-[42px] w-full rounded-[8px] border border-[#E2E8F0] bg-white px-3.5 text-[14px] text-[#142B4A] outline-none transition placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:ring-3 focus:ring-[#2563EB]/12'
 
 export default function StaffAddCertificate() {
   const navigate = useNavigate()
@@ -112,7 +112,7 @@ export default function StaffAddCertificate() {
 
   return (
     <StaffLayout title="Add Certificate">
-      <main className="mx-auto max-w-4xl space-y-8">
+      <div className="mx-auto max-w-4xl space-y-6">
         <div>
           <button
             type="button"
@@ -330,7 +330,7 @@ export default function StaffAddCertificate() {
         </section>
 
         <CertificateModal open={Boolean(viewingCert)} onClose={() => setViewingCert(null)} activity={viewingCert} />
-      </main>
+      </div>
     </StaffLayout>
   )
 }

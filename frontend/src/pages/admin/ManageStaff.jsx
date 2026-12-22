@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   BookOpen, Edit2, RefreshCw, Search,
   ShieldCheck, ShieldOff, UserCheck, UserCog, UserPlus, X,
@@ -209,7 +209,7 @@ export default function ManageStaff() {
 
         {/* Notice */}
         {notice && (
-          <div role="status" className={`rounded-2xl p-4 text-sm font-semibold border ${noticeType === 'success' ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : noticeType === 'warning' ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800' : 'bg-rose-50 dark:bg-rose-900/20 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800'}`}>
+          <div role="status" className={`rounded-[12px] p-4 text-sm font-semibold border ${noticeType === 'success' ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800' : noticeType === 'warning' ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800' : 'bg-rose-50 dark:bg-rose-900/20 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800'}`}>
             {notice}
           </div>
         )}
@@ -240,7 +240,7 @@ export default function ManageStaff() {
 
         {/* Staff Cards */}
         {filteredStaff.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-12 text-center">
+          <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-12 text-center">
             <UserCog className="mx-auto mb-3 text-slate-300" size={40} />
             <p className="text-slate-500 dark:text-slate-400">No staff members found.</p>
           </div>
@@ -250,7 +250,7 @@ export default function ManageStaff() {
               const activeAssignments = getStaffAssignments(staff.email)
               const isBuiltin = staff.id === 201
               return (
-                <div key={staff.email} className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5 shadow-sm">
+                <div key={staff.email} className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5 shadow-sm">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex items-start gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-indigo-100 dark:bg-indigo-900/40 text-lg font-bold text-indigo-700 dark:text-indigo-300">

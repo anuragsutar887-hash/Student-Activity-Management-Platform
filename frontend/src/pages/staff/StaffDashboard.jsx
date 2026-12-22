@@ -1,17 +1,40 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
-  Award, BadgeCheck, CheckCircle2, ClipboardList, Clock3,
-  ExternalLink, FileBarChart, FilePlus2, Lock, RotateCcw,
-  Search, Users, X, XCircle
+  Award,
+  BadgeCheck,
+  CheckCircle2,
+  Clock3,
+  ExternalLink,
+  FileBarChart,
+  FilePlus2,
+  Lock,
+  RotateCcw,
+  Search,
+  Users,
+  XCircle,
 } from 'lucide-react'
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Pie, PieChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Cell,
+  Legend,
+  Pie,
+  PieChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts'
 import Card from '../../components/ui/Card.jsx'
 import Modal from '../../components/ui/Modal.jsx'
 import Button from '../../components/ui/Button.jsx'
 import StatusBadge from '../../components/ui/StatusBadge.jsx'
+import EmptyState from '../../components/ui/EmptyState.jsx'
 import CertificateModal from '../../components/activities/CertificateModal.jsx'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
+import { useToast } from '../../context/ToastContext.jsx'
 import {
   canViewCertificate,
   getAllActivities,
@@ -19,7 +42,7 @@ import {
   rejectActivity,
   verifyActivity,
 } from '../../services/activityService.js'
-import { getDepartments, getStudents } from '../../services/studentService.js'
+import { getStudents } from '../../services/studentService.js'
 import { useAuth } from '../../context/authContextValue.js'
 import {
   addAuditLog,
@@ -29,30 +52,36 @@ import {
   isStaffAuthorizedForStudent,
 } from '../../services/academicService.js'
 
+const PAGE_SIZE = 8
+
 export default function StaffDashboard() {
   const { currentUser } = useAuth()
+  const toast = useToast()
+
   const [activities, setActivities] = useState(() => getAllActivities())
   const students = getStudents()
-  const departments = getDepartments()
 
   // Filters
   const [searchStudent, setSearchStudent] = useState('')
-  const [selectedDept, setSelectedDept] = useState('All')
   const [selectedYear, setSelectedYear] = useState('All')
+  const [selectedCategory, setSelectedCategory] = useState('All')
   const [selectedStatus, setSelectedStatus] = useState('All')
   const [selectedGroup, setSelectedGroup] = useState('All')
+  const [page, setPage] = useState(1)
 
-  // Verification / Rejection Modals
+  // Modals
   const [rejectingItem, setRejectingItem] = useState(null)
   const [rejectionReason, setRejectionReason] = useState('')
   const [rejectionError, setRejectionError] = useState('')
   const [viewingCertActivity, setViewingCertActivity] = useState(null)
-  const [notice, setNotice] = useState('')
 
-  // Staff assigned academic groups
+  // Staff assigned academic groups (authorization preserved)
   const staffEmail = currentUser?.email || ''
   const myAssignments = useMemo(() => getStaffAssignments({ staffEmail, status: 'Active' }), [staffEmail])
-  const myClasses = useMemo(() => myAssignments.map(a => getAcademicClassById(a.class_id)).filter(Boolean), [myAssignments])
+  const myClasses = useMemo(
+    () => myAssignments.map((a) => getAcademicClassById(a.class_id)).filter(Boolean),
+    [myAssignments]
+  )
 
   const allAssignedPrns = useMemo(() => {
     const prns = new Set()
@@ -64,16 +93,14 @@ export default function StaffDashboard() {
     return prns
   }, [myClasses])
 
-  // Staff only sees batch student submissions for review; staff-submitted certificates stay hidden until Admin approves them
+  // Scoped activities per existing authorization rule
   const scopedActivities = useMemo(() => {
     return activities.filter((item) => {
       if (isStaffSubmitted(item)) {
         return (
           item.status === 'Verified' &&
-          (
-            String(item.submitted_by_email || '').toLowerCase() === staffEmail.toLowerCase() ||
-            allAssignedPrns.has(String(item.prn || item.student_id || '').toUpperCase())
-          )
+          (String(item.submitted_by_email || '').toLowerCase() === staffEmail.toLowerCase() ||
+            allAssignedPrns.has(String(item.prn || item.student_id || '').toUpperCase()))
         )
       }
       const prn = String(item.prn || item.student_id || '').toUpperCase()
@@ -84,46 +111,62 @@ export default function StaffDashboard() {
   const groupEnrolledPrns = useMemo(() => {
     if (selectedGroup === 'All') return null
     const memberships = getClassMemberships({ classId: selectedGroup, status: 'Active' })
-    return new Set(memberships.map(m => m.student_prn.toUpperCase()))
+    return new Set(memberships.map((m) => m.student_prn.toUpperCase()))
   }, [selectedGroup])
 
+  const availableCategories = useMemo(
+    () => ['All', ...[...new Set(scopedActivities.map((a) => a.category).filter(Boolean))].sort()],
+    [scopedActivities]
+  )
+
   // Counts
-  const totalSubmissions = scopedActivities.length
   const pendingCount = scopedActivities.filter((a) => a.status === 'Pending').length
   const verifiedCount = scopedActivities.filter((a) => a.status === 'Verified').length
   const rejectedCount = scopedActivities.filter((a) => a.status === 'Rejected').length
+  const totalSubmissions = scopedActivities.length
 
-  // Filtered Activities for Verification Table
+  // Filtered table rows
   const filteredActivities = useMemo(() => {
     const q = searchStudent.trim().toLowerCase()
-    return scopedActivities.filter((item) => {
-      const student = students.find((s) => String(s.id) === String(item.student_id))
-      const matchesSearch =
-        !q ||
-        `${item.student_name} ${item.name} ${item.student_id} ${item.roll_no || ''}`
-          .toLowerCase()
-          .includes(q)
-      const matchesDept = selectedDept === 'All' || item.department === selectedDept || student?.department === selectedDept
-      const matchesYear = selectedYear === 'All' || item.year === selectedYear || student?.year === selectedYear
-      const matchesStatus = selectedStatus === 'All' || item.status === selectedStatus
+    return scopedActivities
+      .filter((item) => {
+        const student = students.find((s) => String(s.id) === String(item.student_id))
+        const matchesSearch =
+          !q ||
+          `${item.student_name} ${item.name} ${item.student_id} ${item.roll_no || ''} ${item.category || ''}`
+            .toLowerCase()
+            .includes(q)
+        const matchesYear = selectedYear === 'All' || item.year === selectedYear || student?.year === selectedYear
+        const matchesCategory = selectedCategory === 'All' || item.category === selectedCategory
+        const matchesStatus = selectedStatus === 'All' || item.status === selectedStatus
+        let matchesGroup = true
+        if (groupEnrolledPrns) {
+          const studentPrn = String(item.student_id || item.prn || student?.prn || student?.default_prn || '').toUpperCase()
+          matchesGroup = groupEnrolledPrns.has(studentPrn)
+        }
+        return matchesSearch && matchesYear && matchesCategory && matchesStatus && matchesGroup
+      })
+      .sort((a, b) => {
+        if (a.status === 'Pending' && b.status !== 'Pending') return -1
+        if (b.status === 'Pending' && a.status !== 'Pending') return 1
+        return String(b.date || '').localeCompare(String(a.date || ''))
+      })
+  }, [scopedActivities, searchStudent, selectedYear, selectedCategory, selectedStatus, students, groupEnrolledPrns])
 
-      let matchesGroup = true
-      if (groupEnrolledPrns) {
-        const studentPrn = String(item.student_id || item.prn || student?.prn || student?.default_prn || '').toUpperCase()
-        matchesGroup = groupEnrolledPrns.has(studentPrn)
-      }
+  const totalPages = Math.max(1, Math.ceil(filteredActivities.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const paginatedActivities = filteredActivities.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
 
-      return matchesSearch && matchesDept && matchesYear && matchesStatus && matchesGroup
-    })
-  }, [scopedActivities, searchStudent, selectedDept, selectedYear, selectedStatus, students, groupEnrolledPrns])
-
-  // Category & Status Data for Charts
+  // Charts
   const categoryData = useMemo(() => {
     const counts = scopedActivities.reduce((res, item) => {
-      res[item.category] = (res[item.category] || 0) + 1
+      const cat = item.category || 'Other'
+      res[cat] = (res[cat] || 0) + 1
       return res
     }, {})
-    return Object.entries(counts).map(([name, count]) => ({ name, count }))
+    return Object.entries(counts)
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count)
   }, [scopedActivities])
 
   const statusData = [
@@ -132,6 +175,16 @@ export default function StaffDashboard() {
     { name: 'Rejected', value: rejectedCount },
   ]
 
+  // Recent Verification Activity
+  const recentVerified = useMemo(
+    () =>
+      scopedActivities
+        .filter((a) => a.status === 'Verified' || a.status === 'Rejected')
+        .sort((a, b) => String(b.verified_at || b.rejected_at || b.date || '').localeCompare(String(a.verified_at || a.rejected_at || a.date || '')))
+        .slice(0, 5),
+    [scopedActivities]
+  )
+
   const reviewerEmail = String(currentUser?.email || '').toLowerCase()
   const reviewerName = String(currentUser?.name || '').toLowerCase()
 
@@ -139,10 +192,9 @@ export default function StaffDashboard() {
     if (!item) return false
     const submitterEmail = String(item.submitted_by_email || item.student_email || item.email || '').toLowerCase()
     const submitterName = String(item.student_name || '').toLowerCase()
-    const isSelfReview = (
+    const isSelfReview =
       (reviewerEmail && submitterEmail && reviewerEmail === submitterEmail) ||
       (reviewerName && submitterName && reviewerName === submitterName)
-    )
     const staffSubmitted = isStaffSubmitted(item)
     const authorized = isStaffAuthorizedForStudent(reviewerEmail, [item.prn, item.roll_no, item.student_id])
     return isSelfReview || staffSubmitted || !authorized
@@ -150,8 +202,7 @@ export default function StaffDashboard() {
 
   function handleQuickVerify(activity) {
     if (isReviewBlocked(activity)) {
-      setNotice('Cannot verify: Staff members cannot approve their own activities or staff-submitted activities.')
-      window.setTimeout(() => setNotice(''), 4500)
+      toast.warning('Staff members cannot approve their own or staff-submitted activities.')
       return
     }
     const actorName = currentUser?.name || 'Faculty Coordinator'
@@ -167,8 +218,7 @@ export default function StaffDashboard() {
         details: { decision: 'Verified', quickVerify: true },
       })
       setActivities(getAllActivities())
-      setNotice(`"${activity.name}" by ${activity.student_name} was verified successfully.`)
-      window.setTimeout(() => setNotice(''), 4000)
+      toast.success(`"${activity.name}" by ${activity.student_name} verified.`)
     }
   }
 
@@ -180,19 +230,15 @@ export default function StaffDashboard() {
 
   function handleConfirmReject() {
     if (!rejectionReason.trim()) {
-      setRejectionError('Please enter a reason or instruction for the student to revise.')
+      setRejectionError('Please provide a clear reason so the student can revise and resubmit.')
       return
     }
     if (isReviewBlocked(rejectingItem)) {
-      setRejectionError('Cannot review: Staff members cannot review their own activities or staff-submitted activities.')
+      setRejectionError('Cannot review: Staff members cannot review their own or staff-submitted activities.')
       return
     }
     const actorName = currentUser?.name || 'Faculty Coordinator'
-    const updated = rejectActivity(
-      rejectingItem.id,
-      rejectionReason.trim(),
-      actorName
-    )
+    const updated = rejectActivity(rejectingItem.id, rejectionReason.trim(), actorName)
     if (updated) {
       addAuditLog({
         actor: currentUser?.email || actorName,
@@ -204,268 +250,284 @@ export default function StaffDashboard() {
         details: { decision: 'Rejected', reason: rejectionReason.trim() },
       })
       setActivities(getAllActivities())
-      setNotice(`"${rejectingItem.name}" was marked for revision.`)
+      toast.info(`"${rejectingItem.name}" marked as rejected with feedback.`)
       setRejectingItem(null)
       setRejectionReason('')
-      window.setTimeout(() => setNotice(''), 4000)
     }
   }
 
   function resetFilters() {
     setSearchStudent('')
-    setSelectedDept('All')
     setSelectedYear('All')
+    setSelectedCategory('All')
     setSelectedStatus('All')
     setSelectedGroup('All')
+    setPage(1)
   }
 
   return (
     <StaffLayout title="Staff Dashboard">
-      <main className="space-y-6">
-        {/* Hero */}
-        <section className="dashboard-hero flex flex-col justify-between gap-4 p-5 shadow-sm sm:flex-row sm:items-center sm:p-8">
-          <div className="min-w-0">
-            <h1 className="text-xl sm:text-3xl font-black tracking-tight text-white truncate">
-              {currentUser?.name || 'Staff Dashboard'}
-            </h1>
-            <p className="mt-1 text-xs text-slate-300 font-mono">
-              {myClasses.length} Assigned Batch{myClasses.length === 1 ? '' : 'es'}
-            </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2 shrink-0">
-            <Link
-              to="/staff/groups"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/10 transition"
-            >
-              <Users size={14} />
-              My Batch
-            </Link>
-            <Link
-              to="/staff/reports"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-white/5 px-3.5 py-2 text-xs font-bold text-white hover:bg-white/10 transition"
-            >
-              <FileBarChart size={14} />
-              Reports
-            </Link>
-            <Link
-              to="/staff/activity/add"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#f5b544] px-4 py-2 text-xs font-black text-[#090b10] shadow-[0_4px_16px_rgba(245,181,68,0.3)] hover:bg-[#e5a83b] transition"
-            >
-              <FilePlus2 size={14} />
-              + Add Certificate
-            </Link>
-          </div>
-        </section>
-
-        {notice && (
-          <div className="flex items-center justify-between rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-            <span>{notice}</span>
-            <button type="button" onClick={() => setNotice('')} className="text-emerald-600 hover:text-emerald-800">
-              <X size={16} />
-            </button>
-          </div>
-        )}
-
-        {/* Stats Grid */}
-        <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-          <Card title="Total" value={totalSubmissions} Icon={ClipboardList} />
-          <Card title="Pending" value={pendingCount} Icon={Clock3} iconClass="bg-amber-50 text-amber-700" />
-          <Card title="Verified" value={verifiedCount} Icon={BadgeCheck} iconClass="bg-emerald-50 text-emerald-700" />
-          <Card title="Rejected" value={rejectedCount} Icon={XCircle} iconClass="bg-rose-50 text-rose-700" />
-        </section>
-
-        {/* Verification Table & Filters */}
-        <section className="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 shadow-sm">
-          <div className="border-b border-slate-100 dark:border-slate-700 p-4 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-              <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-slate-100">
-                All Certificates ({filteredActivities.length})
+      <div className="space-y-6">
+        {/* Welcome Banner */}
+        <section className="dashboard-hero p-6 sm:p-7">
+          <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-center">
+            <div className="min-w-0">
+              <p className="text-[12px] font-semibold uppercase tracking-[0.06em] text-[#93C5FD]">
+                Faculty Coordinator Portal
+              </p>
+              <h2 className="mt-1 font-heading text-[24px] sm:text-[28px] font-bold tracking-tight text-white truncate">
+                {currentUser?.name || 'Staff Dashboard'}
               </h2>
-              <button
-                type="button"
-                onClick={resetFilters}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-600 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-700"
+              <p className="mt-1.5 text-[13px] text-[#CBD5E1]">
+                {myClasses.length} Assigned Batch{myClasses.length === 1 ? '' : 'es'} &bull; {allAssignedPrns.size} Authorized Student{allAssignedPrns.size === 1 ? '' : 's'}
+                {currentUser?.email ? ` • ${currentUser.email}` : ''}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+              <Link
+                to="/staff/groups"
+                className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-white/25 bg-white/10 px-4 text-[14px] font-semibold text-white transition hover:bg-white/20"
               >
-                <RotateCcw size={13} /> Reset
-              </button>
+                <Users size={16} /> My Batches
+              </Link>
+              <Link
+                to="/staff/reports"
+                className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-white/25 bg-white/10 px-4 text-[14px] font-semibold text-white transition hover:bg-white/20"
+              >
+                <FileBarChart size={16} /> Reports
+              </Link>
+              <Link
+                to="/staff/activity/add"
+                className="inline-flex h-10 items-center gap-2 rounded-[8px] bg-[#2563EB] px-4 text-[14px] font-semibold text-white transition hover:bg-[#1D4ED8]"
+              >
+                <FilePlus2 size={16} /> Add Certificate
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* KPI Cards */}
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Card
+            title="Total Assigned Students"
+            value={allAssignedPrns.size}
+            description={`Across ${myClasses.length} active batch${myClasses.length === 1 ? '' : 'es'}`}
+            Icon={Users}
+            iconClass="bg-[#EFF6FF] text-[#2563EB]"
+          />
+          <Card
+            title="Pending Approvals"
+            value={pendingCount}
+            description="Awaiting your verification"
+            Icon={Clock3}
+            iconClass="bg-[#FFFBEB] text-[#F59E0B]"
+          />
+          <Card
+            title="Approved Activities"
+            value={verifiedCount}
+            description="Verified student submissions"
+            Icon={BadgeCheck}
+            iconClass="bg-[#ECFDF5] text-[#0F9D8A]"
+          />
+          <Card
+            title="Rejected Activities"
+            value={rejectedCount}
+            description="Returned for student revision"
+            Icon={XCircle}
+            iconClass="bg-[#FEF2F2] text-[#DC2626]"
+          />
+        </section>
+
+        {/* Verification Table */}
+        <section className="saas-table-wrap">
+          <div className="border-b border-[#E2E8F0] p-5 space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-heading text-[18px] font-semibold text-[#142B4A]">
+                  Verification Queue &amp; Student Activities ({filteredActivities.length})
+                </h2>
+                <p className="mt-0.5 text-[13px] text-[#64748B]">
+                  Showing submissions from your authorized department and academic-year batches.
+                </p>
+              </div>
+              <Button variant="secondary" size="sm" onClick={resetFilters}>
+                <RotateCcw size={14} /> Reset Filters
+              </Button>
             </div>
 
-            {/* Wireframe #4 Filter Controls: Search Student | Dept [v] | Year [v] | Status [v] | Group [v] */}
+            {/* Filters */}
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-              {/* Search Student... */}
               <div className="relative">
-                <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
                 <input
                   type="search"
                   value={searchStudent}
-                  onChange={(e) => setSearchStudent(e.target.value)}
-                  placeholder="Search student..."
-                  className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 dark:text-slate-200 pl-9 pr-3 text-xs outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10"
+                  onChange={(e) => {
+                    setSearchStudent(e.target.value)
+                    setPage(1)
+                  }}
+                  placeholder="Search student or title..."
+                  className="saas-input pl-9 pr-3"
                 />
               </div>
-
-              {/* Dept filter */}
-              <div>
-                <label className="sr-only">Department</label>
-                <select
-                  value={selectedDept}
-                  onChange={(e) => setSelectedDept(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-600"
-                >
-                  <option value="All">Dept: All</option>
-                  {departments.map((dept) => (
-                    <option key={dept} value={dept}>
-                      Dept: {dept.replace('Engineering', 'Engg')}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Year filter */}
-              <div>
-                <label className="sr-only">Year</label>
-                <select
-                  value={selectedYear}
-                  onChange={(e) => setSelectedYear(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-medium text-slate-700 dark:text-slate-200 outline-none focus:border-indigo-600"
-                >
-                  <option value="All">Year: All</option>
-                  <option value="1st Year">Year: 1st</option>
-                  <option value="2nd Year">Year: 2nd</option>
-                  <option value="3rd Year">Year: 3rd</option>
-                  <option value="4th Year">Year: 4th</option>
-                </select>
-              </div>
-
-              {/* Status filter: Pending (v) */}
-              <div>
-                <label className="sr-only">Status</label>
-                <select
-                  value={selectedStatus}
-                  onChange={(e) => setSelectedStatus(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-600"
-                >
-                  <option value="All">Status: All</option>
-                  <option value="Pending">Status: Pending</option>
-                  <option value="Verified">Status: Verified</option>
-                  <option value="Rejected">Status: Rejected</option>
-                </select>
-              </div>
-
-              {/* Academic Group filter */}
-              <div>
-                <label className="sr-only">Group</label>
-                <select
-                  value={selectedGroup}
-                  onChange={(e) => setSelectedGroup(e.target.value)}
-                  className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-xs font-bold text-slate-800 dark:text-slate-200 outline-none focus:border-indigo-600"
-                >
-                  <option value="All">Group: All {myClasses.length > 0 ? `(${myClasses.length} assigned)` : ''}</option>
-                  {myClasses.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.year_level} - {c.department.replace('Information Technology', 'IT')}{c.division ? ` (${c.division})` : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
+              <select
+                value={selectedGroup}
+                onChange={(e) => {
+                  setSelectedGroup(e.target.value)
+                  setPage(1)
+                }}
+                className="saas-select"
+              >
+                <option value="All">All Batches ({myClasses.length})</option>
+                {myClasses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.year_level} - {c.department.replace('Information Technology', 'IT')}
+                    {c.division ? ` (${c.division})` : ''}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedYear}
+                onChange={(e) => {
+                  setSelectedYear(e.target.value)
+                  setPage(1)
+                }}
+                className="saas-select"
+              >
+                <option value="All">All Academic Years</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+              </select>
+              <select
+                value={selectedCategory}
+                onChange={(e) => {
+                  setSelectedCategory(e.target.value)
+                  setPage(1)
+                }}
+                className="saas-select"
+              >
+                {availableCategories.map((c) => (
+                  <option key={c} value={c}>
+                    {c === 'All' ? 'All Categories' : c}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={selectedStatus}
+                onChange={(e) => {
+                  setSelectedStatus(e.target.value)
+                  setPage(1)
+                }}
+                className="saas-select"
+              >
+                <option value="All">All Statuses</option>
+                <option value="Pending">Pending</option>
+                <option value="Verified">Verified</option>
+                <option value="Rejected">Rejected</option>
+              </select>
             </div>
           </div>
 
           {/* Desktop Table */}
           <div className="hidden md:block overflow-x-auto">
-            <table className="w-full min-w-[760px] text-left">
-              <thead className="border-b border-slate-100 dark:border-slate-700 bg-slate-50/80 dark:bg-slate-800/50 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            <table className="saas-table min-w-[820px]">
+              <thead>
                 <tr>
-                  <th scope="col" className="px-5 py-3.5">Student</th>
-                  <th scope="col" className="px-4 py-3.5">Activity</th>
-                  <th scope="col" className="px-4 py-3.5">Level</th>
-                  <th scope="col" className="px-4 py-3.5">Date</th>
-                  <th scope="col" className="px-4 py-3.5">Certificate</th>
-                  <th scope="col" className="px-4 py-3.5">Status</th>
-                  <th scope="col" className="px-5 py-3.5 text-right">Actions</th>
+                  <th>Student</th>
+                  <th>Activity Title</th>
+                  <th>Category</th>
+                  <th>Date</th>
+                  <th>Proof</th>
+                  <th>Status</th>
+                  <th className="text-right">Review Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100 dark:divide-slate-700 text-sm">
-                {filteredActivities.length > 0 ? (
-                  filteredActivities.map((item) => (
-                    <tr key={item.id} className="hover:bg-slate-50/60 dark:hover:bg-slate-700/30 transition-colors">
-                      <td className="px-5 py-4">
+              <tbody>
+                {paginatedActivities.length > 0 ? (
+                  paginatedActivities.map((item) => (
+                    <tr key={item.id}>
+                      <td>
                         <div className="flex items-center gap-2.5">
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold text-indigo-700">
-                            {item.student_name.split(' ').map((p) => p[0]).slice(0, 2).join('')}
+                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[11px] font-bold text-[#2563EB]">
+                            {String(item.student_name || 'S')
+                              .split(' ')
+                              .map((p) => p[0])
+                              .slice(0, 2)
+                              .join('')
+                              .toUpperCase()}
                           </span>
                           <div className="min-w-0">
-                            <p className="font-bold text-slate-900 dark:text-slate-100 truncate">{item.student_name}</p>
-                            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-                              {item.department?.replace('Engineering', 'Engg')} · {item.year}
+                            <p className="truncate font-semibold text-[#142B4A]">{item.student_name}</p>
+                            <p className="text-[12px] text-[#64748B]">
+                              {item.department?.replace('Engineering', 'Engg')} &bull; {item.year}
                             </p>
                           </div>
                         </div>
                       </td>
-                      <td className="px-4 py-4">
-                        <p className="font-semibold text-slate-900 dark:text-slate-100 max-w-xs">{item.name}</p>
-                        <p className="text-[11px] text-slate-400 dark:text-slate-500">
-                          {item.category} · {item.organizer}
-                        </p>
+                      <td>
+                        <p className="max-w-xs font-medium text-[#142B4A]">{item.name}</p>
+                        <p className="text-[12px] text-[#64748B]">{item.level}</p>
                       </td>
-                      <td className="px-4 py-4">
-                        <span className="inline-flex rounded-md bg-slate-100 dark:bg-slate-700 px-2.5 py-1 text-xs font-semibold text-slate-700 dark:text-slate-300">
-                          {item.level}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4 text-xs text-slate-500 dark:text-slate-400">{item.date}</td>
-                      <td className="px-4 py-4">
+                      <td className="text-[#64748B]">{item.category}</td>
+                      <td className="text-[#64748B] whitespace-nowrap">{item.date}</td>
+                      <td>
                         {canViewCertificate(item, currentUser, {
                           inReviewQueue: true,
-                          isAuthorizedBatchStaff: isStaffAuthorizedForStudent(reviewerEmail, [item.prn, item.roll_no, item.student_id]),
+                          isAuthorizedBatchStaff: isStaffAuthorizedForStudent(reviewerEmail, [
+                            item.prn,
+                            item.roll_no,
+                            item.student_id,
+                          ]),
                         }) && item.certificate ? (
                           <button
                             type="button"
                             onClick={() => setViewingCertActivity(item)}
-                            className="inline-flex items-center gap-1 text-xs font-bold text-indigo-700 hover:text-indigo-900"
+                            className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#2563EB] hover:text-[#1D4ED8] cursor-pointer"
                           >
-                            <Award size={14} /> Inspect Proof
+                            <Award size={14} /> Preview
                           </button>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-xs text-amber-600 font-medium">
-                            <Lock size={12} /> {item.status === 'Verified' ? 'Approved' : 'Hidden until approved'}
+                          <span className="inline-flex items-center gap-1 text-[12px] font-medium text-[#94A3B8]">
+                            <Lock size={12} /> {item.status === 'Verified' ? 'Verified' : 'Restricted'}
                           </span>
                         )}
                       </td>
-                      <td className="px-4 py-4">
+                      <td>
                         <StatusBadge status={item.status} />
                       </td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="inline-flex items-center gap-1.5">
-                          {item.status === 'Pending' && (
-                            <>
-                              {isReviewBlocked(item) ? (
-                                <span className="inline-flex items-center gap-1 rounded-lg bg-amber-50 dark:bg-amber-900/30 px-2 py-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800" title="Self-approval or staff submission must be reviewed by admin">
-                                  Admin Queue
-                                </span>
-                              ) : (
-                                <>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleQuickVerify(item)}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white shadow-xs hover:bg-emerald-700 transition"
-                                  >
-                                    <CheckCircle2 size={13} /> Verify
-                                  </button>
-                                  <button
-                                    type="button"
-                                    onClick={() => handleOpenReject(item)}
-                                    className="inline-flex items-center gap-1 rounded-lg bg-rose-50 px-2.5 py-1.5 text-xs font-bold text-rose-700 hover:bg-rose-100 transition"
-                                  >
-                                    <XCircle size={13} /> Reject
-                                  </button>
-                                </>
-                              )}
-                            </>
-                          )}
+                      <td className="text-right">
+                        <div className="inline-flex items-center justify-end gap-1.5">
+                          {item.status === 'Pending' &&
+                            (isReviewBlocked(item) ? (
+                              <span
+                                className="inline-flex items-center rounded-full bg-[#FFFBEB] px-2.5 py-1 text-[11px] font-semibold text-[#B45309]"
+                                title="Self-approval or staff submission must be reviewed by admin"
+                              >
+                                Admin Queue
+                              </span>
+                            ) : (
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickVerify(item)}
+                                  className="inline-flex h-8 items-center gap-1 rounded-[6px] bg-[#0F9D8A] px-2.5 text-[12px] font-semibold text-white transition hover:bg-[#0d8575] cursor-pointer"
+                                >
+                                  <CheckCircle2 size={13} /> Approve
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => handleOpenReject(item)}
+                                  className="inline-flex h-8 items-center gap-1 rounded-[6px] bg-[#FEF2F2] px-2.5 text-[12px] font-semibold text-[#DC2626] transition hover:bg-[#FEE2E2] cursor-pointer"
+                                >
+                                  <XCircle size={13} /> Reject
+                                </button>
+                              </>
+                            ))}
                           <Link
                             to={`/staff/verify/${item.id}`}
-                            className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-2.5 py-1.5 text-xs font-bold text-indigo-700 hover:bg-indigo-100 transition"
+                            className="inline-flex h-8 items-center gap-1 rounded-[6px] border border-[#E2E8F0] bg-white px-2.5 text-[12px] font-semibold text-[#142B4A] transition hover:bg-[#F8FAFC]"
                           >
                             Review <ExternalLink size={12} />
                           </Link>
@@ -475,8 +537,12 @@ export default function StaffDashboard() {
                   ))
                 ) : (
                   <tr>
-                    <td colSpan={7} className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-                      No submissions found.
+                    <td colSpan={7} className="p-8">
+                      <EmptyState
+                        Icon={Award}
+                        title="No matching submissions"
+                        description="Adjust your filters or check back when students upload new activities."
+                      />
                     </td>
                   </tr>
                 )}
@@ -485,15 +551,15 @@ export default function StaffDashboard() {
           </div>
 
           {/* Mobile Cards */}
-          <div className="divide-y divide-slate-100 dark:divide-slate-700 md:hidden">
-            {filteredActivities.length > 0 ? (
-              filteredActivities.map((item) => (
+          <div className="divide-y divide-[#E2E8F0] md:hidden">
+            {paginatedActivities.length > 0 ? (
+              paginatedActivities.map((item) => (
                 <article key={item.id} className="space-y-3 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-slate-900 dark:text-slate-100 truncate">{item.name}</p>
-                      <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {item.student_name} &bull; {item.level} &bull; {item.date}
+                      <p className="truncate text-[14px] font-semibold text-[#142B4A]">{item.name}</p>
+                      <p className="text-[12px] text-[#64748B]">
+                        {item.student_name} &bull; {item.category} &bull; {item.date}
                       </p>
                     </div>
                     <StatusBadge status={item.status} />
@@ -501,37 +567,29 @@ export default function StaffDashboard() {
                   <div className="flex flex-wrap items-center gap-2">
                     {canViewCertificate(item, currentUser, {
                       inReviewQueue: true,
-                      isAuthorizedBatchStaff: isStaffAuthorizedForStudent(reviewerEmail, [item.prn, item.roll_no, item.student_id]),
-                    }) && item.certificate ? (
-                      <button
-                        type="button"
-                        onClick={() => setViewingCertActivity(item)}
-                        className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 dark:bg-indigo-900/30 px-2.5 py-1.5 text-xs font-bold text-indigo-700 dark:text-indigo-300"
-                      >
-                        <Award size={13} /> Proof
-                      </button>
-                    ) : null}
+                      isAuthorizedBatchStaff: isStaffAuthorizedForStudent(reviewerEmail, [
+                        item.prn,
+                        item.roll_no,
+                        item.student_id,
+                      ]),
+                    }) && item.certificate && (
+                      <Button variant="secondary" size="sm" onClick={() => setViewingCertActivity(item)}>
+                        <Award size={13} className="text-[#2563EB]" /> Proof
+                      </Button>
+                    )}
                     {item.status === 'Pending' && !isReviewBlocked(item) && (
                       <>
-                        <button
-                          type="button"
-                          onClick={() => handleQuickVerify(item)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-bold text-white"
-                        >
-                          <CheckCircle2 size={13} /> Verify
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleOpenReject(item)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-rose-50 dark:bg-rose-900/30 px-2.5 py-1.5 text-xs font-bold text-rose-700 dark:text-rose-300"
-                        >
+                        <Button variant="success" size="sm" onClick={() => handleQuickVerify(item)}>
+                          <CheckCircle2 size={13} /> Approve
+                        </Button>
+                        <Button variant="dangerOutline" size="sm" onClick={() => handleOpenReject(item)}>
                           <XCircle size={13} /> Reject
-                        </button>
+                        </Button>
                       </>
                     )}
                     <Link
                       to={`/staff/verify/${item.id}`}
-                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2.5 py-1.5 text-xs font-bold text-slate-700 dark:text-slate-200"
+                      className="inline-flex h-8 items-center gap-1 rounded-[8px] border border-[#E2E8F0] px-3 text-xs font-semibold text-[#142B4A]"
                     >
                       Review <ExternalLink size={12} />
                     </Link>
@@ -539,151 +597,196 @@ export default function StaffDashboard() {
                 </article>
               ))
             ) : (
-              <p className="p-8 text-center text-sm text-slate-500 dark:text-slate-400">No submissions found.</p>
+              <div className="p-6">
+                <EmptyState Icon={Award} title="No submissions found" description="No records match the current filters." />
+              </div>
             )}
           </div>
+
+          {/* Pagination */}
+          {filteredActivities.length > PAGE_SIZE && (
+            <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3 text-[13px] text-[#64748B]">
+              <span>
+                Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filteredActivities.length)} of{' '}
+                {filteredActivities.length}
+              </span>
+              <div className="flex items-center gap-2">
+                <Button variant="secondary" size="sm" disabled={currentPage <= 1} onClick={() => setPage((p) => p - 1)}>
+                  Previous
+                </Button>
+                <span className="text-[12px] font-semibold text-[#142B4A]">
+                  {currentPage} / {totalPages}
+                </span>
+                <Button variant="secondary" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
+                  Next
+                </Button>
+              </div>
+            </div>
+          )}
         </section>
 
-        {/* Charts */}
-        <section className="grid gap-5 xl:grid-cols-2">
-          <ChartPanel title="Activities by Category">
-            {categoryData.length > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={categoryData} margin={{ top: 8, right: 10, bottom: 8, left: -18 }}>
-                  <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="rgba(148, 163, 184, 0.15)" />
-                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#94a3b8' }} stroke="#94a3b8" />
-                  <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#94a3b8' }} stroke="#94a3b8" />
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
-                      borderRadius: '12px',
-                      color: '#f8fafc',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Bar
-                    dataKey="count"
-                    fill="#6366f1"
-                    maxBarSize={36}
-                    radius={[6, 6, 0, 0]}
-                    isAnimationActive={false}
-                  />
-                </BarChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                No activity categories yet
-              </div>
-            )}
-          </ChartPanel>
+        {/* Analytics & Recent Verification Activity */}
+        <section className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+          <div className="saas-card p-5">
+            <h2 className="font-heading text-[16px] font-semibold text-[#142B4A]">Activities by Category</h2>
+            <p className="mt-0.5 text-[12px] text-[#64748B]">Assigned batch breakdown</p>
+            <div className="mt-4 h-60 w-full min-w-0">
+              {categoryData.length > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={categoryData} margin={{ top: 8, right: 8, bottom: 4, left: -20 }}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#E2E8F0" />
+                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} axisLine={{ stroke: '#E2E8F0' }} tickLine={false} />
+                    <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} axisLine={false} tickLine={false} />
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '8px',
+                        boxShadow: '0 8px 24px rgba(20,43,74,0.10)',
+                        fontSize: '12px',
+                        color: '#142B4A',
+                      }}
+                    />
+                    <Bar dataKey="count" name="Activities" fill="#2563EB" maxBarSize={32} radius={[6, 6, 0, 0]} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-center justify-center rounded-[10px] border border-dashed border-[#E2E8F0] text-[13px] text-[#94A3B8]">
+                  No activity data yet
+                </div>
+              )}
+            </div>
+          </div>
 
-          <ChartPanel title="Verification Status Distribution">
-            {totalSubmissions > 0 ? (
-              <ResponsiveContainer width="100%" height="100%">
-                <PieChart>
-                  <Pie
-                    data={statusData.filter((item) => item.value > 0)}
-                    dataKey="value"
-                    nameKey="name"
-                    innerRadius={55}
-                    outerRadius={85}
-                    paddingAngle={0}
-                    stroke="none"
-                    isAnimationActive={false}
+          <div className="saas-card p-5">
+            <h2 className="font-heading text-[16px] font-semibold text-[#142B4A]">Verification Status</h2>
+            <p className="mt-0.5 text-[12px] text-[#64748B]">Approved, pending &amp; rejected</p>
+            <div className="mt-4 h-60 w-full min-w-0">
+              {totalSubmissions > 0 ? (
+                <ResponsiveContainer width="100%" height="100%">
+                  <PieChart>
+                    <Pie
+                      data={statusData.filter((item) => item.value > 0)}
+                      dataKey="value"
+                      nameKey="name"
+                      innerRadius={52}
+                      outerRadius={82}
+                      paddingAngle={2}
+                      stroke="none"
+                      isAnimationActive={false}
+                    >
+                      {statusData
+                        .filter((item) => item.value > 0)
+                        .map((item) => (
+                          <Cell
+                            key={item.name}
+                            fill={
+                              item.name === 'Verified'
+                                ? '#0F9D8A'
+                                : item.name === 'Pending'
+                                  ? '#F59E0B'
+                                  : '#DC2626'
+                            }
+                          />
+                        ))}
+                    </Pie>
+                    <Tooltip
+                      contentStyle={{
+                        backgroundColor: '#FFFFFF',
+                        border: '1px solid #E2E8F0',
+                        borderRadius: '8px',
+                        boxShadow: '0 8px 24px rgba(20,43,74,0.10)',
+                        fontSize: '12px',
+                        color: '#142B4A',
+                      }}
+                    />
+                    <Legend verticalAlign="bottom" iconType="circle" wrapperStyle={{ fontSize: '12px' }} />
+                  </PieChart>
+                </ResponsiveContainer>
+              ) : (
+                <div className="flex h-full items-center justify-center rounded-[10px] border border-dashed border-[#E2E8F0] text-[13px] text-[#94A3B8]">
+                  No submissions yet
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="saas-card p-5">
+            <h2 className="font-heading text-[16px] font-semibold text-[#142B4A]">Recent Verifications</h2>
+            <p className="mt-0.5 text-[12px] text-[#64748B]">Latest reviewed activities</p>
+            <div className="mt-4 space-y-3">
+              {recentVerified.length === 0 ? (
+                <p className="py-10 text-center text-[13px] text-[#94A3B8]">No reviewed records yet.</p>
+              ) : (
+                recentVerified.map((item) => (
+                  <Link
+                    key={item.id}
+                    to={`/staff/verify/${item.id}`}
+                    className="flex items-start justify-between gap-2.5 rounded-[10px] border border-[#E2E8F0] p-3 transition hover:bg-[#F8FAFC]"
                   >
-                    {statusData
-                      .filter((item) => item.value > 0)
-                      .map((item) => (
-                        <Cell
-                          key={item.name}
-                          fill={
-                            item.name === 'Verified'
-                              ? '#10b981'
-                              : item.name === 'Pending'
-                              ? '#f59e0b'
-                              : '#f43f5e'
-                          }
-                        />
-                      ))}
-                  </Pie>
-                  <Tooltip
-                    contentStyle={{
-                      backgroundColor: '#0f172a',
-                      borderColor: '#334155',
-                      borderRadius: '12px',
-                      color: '#f8fafc',
-                      fontSize: '12px',
-                    }}
-                  />
-                  <Legend
-                    verticalAlign="bottom"
-                    iconType="circle"
-                    wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }}
-                  />
-                </PieChart>
-              </ResponsiveContainer>
-            ) : (
-              <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                No submissions yet
-              </div>
-            )}
-          </ChartPanel>
+                    <div className="min-w-0">
+                      <p className="truncate text-[13px] font-semibold text-[#142B4A]">{item.name}</p>
+                      <p className="truncate text-[12px] text-[#64748B]">{item.student_name}</p>
+                    </div>
+                    <StatusBadge status={item.status} showIcon={false} />
+                  </Link>
+                ))
+              )}
+            </div>
+          </div>
         </section>
 
         {/* Rejection Modal */}
         <Modal
           open={Boolean(rejectingItem)}
           onClose={() => setRejectingItem(null)}
-          title={`Reject Activity: ${rejectingItem?.name}`}
+          title="Reject Activity Submission"
+          subtitle={rejectingItem ? `${rejectingItem.name} • ${rejectingItem.student_name}` : ''}
           actions={
             <>
               <Button variant="secondary" onClick={() => setRejectingItem(null)}>
                 Cancel
               </Button>
               <Button variant="danger" onClick={handleConfirmReject}>
-                Submit Rejection Reason
+                Confirm Rejection
               </Button>
             </>
           }
         >
-          <div>
-            <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
-              The student ({rejectingItem?.student_name}) will receive this feedback so they can correct and resubmit.
+          <div className="space-y-3">
+            <p className="text-[13px] text-[#64748B]">
+              The student will see this feedback so they can update details or proof and resubmit.
             </p>
-            <label className="block text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1">
-              Reason / Instructions for Revision:
-            </label>
-            <textarea
-              rows="3"
-              value={rejectionReason}
-              onChange={(e) => {
-                setRejectionReason(e.target.value)
-                setRejectionError('')
-              }}
-              className="w-full rounded-xl border border-slate-200 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 p-3 text-sm outline-none focus:border-indigo-600 focus:ring-4 focus:ring-indigo-600/10"
-            />
-            {rejectionError && <p className="mt-1 text-xs text-rose-600 font-medium">{rejectionError}</p>}
+            <div>
+              <label htmlFor="reject-reason" className="saas-label">
+                Reason / Revision Instructions <span className="text-[#DC2626]">*</span>
+              </label>
+              <textarea
+                id="reject-reason"
+                rows={4}
+                placeholder="Explain what needs to be corrected..."
+                value={rejectionReason}
+                onChange={(e) => {
+                  setRejectionReason(e.target.value)
+                  setRejectionError('')
+                }}
+                className="w-full rounded-[8px] border border-[#E2E8F0] bg-white p-3 text-[14px] text-[#142B4A] outline-none placeholder:text-[#94A3B8] focus:border-[#2563EB] focus:ring-3 focus:ring-[#2563EB]/12"
+              />
+              {rejectionError && (
+                <p className="mt-1.5 text-[12px] font-medium text-[#DC2626]">{rejectionError}</p>
+              )}
+            </div>
           </div>
         </Modal>
 
-        {/* Certificate Modal */}
+        {/* Certificate Preview Modal */}
         <CertificateModal
           open={Boolean(viewingCertActivity)}
           onClose={() => setViewingCertActivity(null)}
           activity={viewingCertActivity}
           allowUnapprovedReview={Boolean(viewingCertActivity && !isReviewBlocked(viewingCertActivity))}
         />
-      </main>
+      </div>
     </StaffLayout>
-  )
-}
-
-function ChartPanel({ title, children }) {
-  return (
-    <section className="min-w-0 rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-4 sm:p-6 shadow-sm">
-      <h3 className="mb-4 text-base font-bold text-slate-900 dark:text-slate-100">{title}</h3>
-      <div className="h-64 w-full min-w-0">{children}</div>
-    </section>
   )
 }

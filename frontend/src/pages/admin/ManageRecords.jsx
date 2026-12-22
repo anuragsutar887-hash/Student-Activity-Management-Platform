@@ -135,7 +135,7 @@ export default function ManageRecords({ resource }) {
     const anchor = document.createElement('a'); anchor.href = url; anchor.download = `${resource}.csv`; anchor.click(); URL.revokeObjectURL(url)
   }
 
-  return <AdminLayout title={config.title}><main>
+  return <AdminLayout title={config.title}><div>
     <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center"><h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{config.title}</h2><div className="flex flex-wrap gap-2"><Button variant="secondary" onClick={exportRecords}><Download size={16}/>Export</Button><Button onClick={() => openForm()}><Plus size={17} />Add {config.singular}</Button></div></div>
     {notice&&<p role="status" className="mb-4 text-sm font-medium text-emerald-700 dark:text-emerald-400">{notice}</p>}
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
@@ -154,7 +154,7 @@ export default function ManageRecords({ resource }) {
     </Modal>
     <Modal open={Boolean(viewing)} onClose={() => setViewing(null)} title={`${config.singular} details`}>{viewing && <dl className="space-y-3">{Object.entries(viewing).map(([key, value]) => <div key={key}><dt className="text-xs font-semibold uppercase text-slate-400">{key.replaceAll('_', ' ')}</dt><dd className="mt-0.5 text-sm text-slate-800 dark:text-slate-200">{String(value)}</dd></div>)}</dl>}</Modal>
     <Modal open={Boolean(deleting)} onClose={() => setDeleting(null)} title={`${resource === 'staff' ? 'Deactivate' : 'Delete'} ${config.singular.toLowerCase()}?`} actions={<><Button variant="secondary" onClick={() => setDeleting(null)}>Cancel</Button><Button variant="danger" onClick={confirmDelete}>{resource === 'staff' ? 'Deactivate' : 'Delete'}</Button></>}>{deleting && <p className="text-sm text-slate-600 dark:text-slate-300">{resource === 'staff' ? `Set ${deleting.name} to inactive?` : `Permanently delete ${deleting.name} from the portal records?`}</p>}</Modal>
-  </main></AdminLayout>
+  </div></AdminLayout>
 }
 
 function Field({ label, children }) { return <label className="block text-sm font-medium text-slate-700 dark:text-slate-300">{label}{children}</label> }

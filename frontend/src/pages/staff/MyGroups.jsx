@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Ban, BookOpen, CheckCircle2, ChevronRight, Search, ShieldCheck, Trash2, UserPlus, X } from 'lucide-react'
 import StaffLayout from '../../layouts/StaffLayout.jsx'
 import Modal from '../../components/ui/Modal.jsx'
@@ -260,14 +260,14 @@ export default function MyGroups() {
         </div>
 
         {notice && (
-          <div role="status" className="flex items-center justify-between rounded-2xl border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+          <div role="status" className="flex items-center justify-between rounded-[12px] border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-900/20 p-4 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
             <span>{notice}</span>
             <button type="button" onClick={() => setNotice('')}><X size={16} /></button>
           </div>
         )}
 
         {myClasses.length === 0 ? (
-          <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-10 text-center">
+          <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-10 text-center">
             <BookOpen className="mx-auto mb-3 text-slate-300" size={36} />
             <h3 className="font-semibold text-slate-700 dark:text-slate-300">No assigned batch</h3>
           </div>
@@ -280,7 +280,7 @@ export default function MyGroups() {
                   key={c.id}
                   type="button"
                   onClick={() => selectClass(c)}
-                  className={`w-full rounded-2xl border p-4 text-left transition ${
+                  className={`w-full rounded-[12px] border p-4 text-left transition ${
                     selectedClass?.id === c.id
                       ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20'
                       : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:border-indigo-200'
@@ -304,12 +304,12 @@ export default function MyGroups() {
             {/* Batch Student Controls */}
             <div className="lg:col-span-3">
               {!selectedClass ? (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-12 text-center">
+                <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-12 text-center">
                   <BookOpen className="mx-auto mb-3 text-slate-300" size={40} />
                   <p className="text-slate-500 dark:text-slate-400">Select a batch to manage students</p>
                 </div>
               ) : (
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5 space-y-4">
+                <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5 space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
                       <h2 className="font-bold text-slate-900 dark:text-slate-100">{classLabel(selectedClass)}</h2>

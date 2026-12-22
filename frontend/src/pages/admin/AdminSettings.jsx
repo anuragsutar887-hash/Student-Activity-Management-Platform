@@ -128,7 +128,7 @@ export default function AdminSettings() {
 
   return (
     <AdminLayout title="Settings & User Permissions">
-      <main className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-5xl">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-slate-100 sm:text-3xl">
             Settings &amp; Permissions
@@ -151,7 +151,7 @@ export default function AdminSettings() {
         )}
 
         {/* User Permissions Section */}
-        <section className="overflow-hidden rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm mb-8">
+        <section className="overflow-hidden rounded-[12px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm mb-8">
           <div className="border-b border-slate-100 dark:border-slate-800 p-4 sm:p-6">
             <div className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400">
@@ -217,7 +217,7 @@ export default function AdminSettings() {
         </section>
 
         {/* System Policies */}
-        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm mb-8">
+        <section className="rounded-[12px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm mb-8">
           <div className="flex items-center gap-2.5 mb-4">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400">
               <SlidersHorizontal size={18} />
@@ -256,7 +256,7 @@ export default function AdminSettings() {
         </section>
 
         {/* Activity Categories */}
-        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm">
+        <section className="rounded-[12px] border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm">
           <div className="flex items-center gap-2.5 mb-2">
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-400">
               <Tags size={18} />
@@ -300,7 +300,7 @@ export default function AdminSettings() {
             </p>
           </div>
         </Modal>
-      </main>
+      </div>
     </AdminLayout>
   )
 }

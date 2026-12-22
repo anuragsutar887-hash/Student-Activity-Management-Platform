@@ -31,7 +31,7 @@ export default function StudentSubmissions() {
 
   return (
     <StaffLayout title="Student Submissions">
-      <main>
+      <div>
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Student Submissions</h2>
         </div>
@@ -51,7 +51,7 @@ export default function StudentSubmissions() {
           </span>
         </div>
         <ActivityBrowser activities={searched} title="Batch submissions" basePath="/staff/verify" reviewActions />
-      </main>
+      </div>
     </StaffLayout>
   )
 }

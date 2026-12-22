@@ -1,14 +1,20 @@
 import { Link } from 'react-router-dom'
 import { ArrowUpRight, Award, CalendarDays } from 'lucide-react'
 import StatusBadge from '../ui/StatusBadge.jsx'
+import EmptyState from '../ui/EmptyState.jsx'
 
 function getInitials(name = '') {
-  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase()
+  return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase() || 'S'
 }
 
 function formatDate(date) {
-  return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
-    .format(new Date(`${date}T00:00:00Z`))
+  if (!date) return '—'
+  try {
+    return new Intl.DateTimeFormat('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' })
+      .format(new Date(`${date}T00:00:00Z`))
+  } catch {
+    return date
+  }
 }
 
 export default function RecentActivities({
@@ -19,5 +25,86 @@ export default function RecentActivities({
   detailPath = '/student/activity',
   showDetails = true,
 }) {
-  return <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6 dark:border-slate-700 dark:bg-slate-800/60"><div className="mb-5"><h2 className="text-lg font-semibold text-slate-900 dark:text-slate-100">{title}</h2>{subtitle&&<p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{subtitle}</p>}</div>{activities.length===0?<div className="rounded-xl border border-dashed border-slate-200 px-6 py-10 text-center text-sm text-slate-500 dark:border-slate-700 dark:text-slate-400">No approved activities to show yet.</div>:<div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">{activities.map((activity)=><article key={activity.id} className="flex min-w-0 flex-col rounded-xl border border-slate-200 bg-white p-4 transition duration-200 hover:-translate-y-0.5 hover:shadow-md sm:p-5 dark:border-slate-700 dark:bg-slate-800">{showStudent&&<div className="mb-4 flex items-center gap-2.5"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-50 text-xs font-semibold text-indigo-700 dark:bg-indigo-900/50 dark:text-indigo-300" aria-hidden="true">{getInitials(activity.student_name)}</span><span className="text-sm font-semibold text-slate-700 dark:text-slate-300">{activity.student_name}</span></div>}<div className="flex items-start justify-between gap-3"><div className="min-w-0">{!showStudent&&<p className="mb-1 text-sm font-semibold text-slate-700 dark:text-slate-300">{activity.student_name}</p>}<h3 className="font-semibold leading-5 text-slate-900 dark:text-slate-100">{activity.name}</h3><p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{activity.category} · {activity.level}</p></div><StatusBadge status={activity.status}/></div><dl className="mt-4 grid grid-cols-1 gap-3 border-t border-slate-100 pt-4 text-sm sm:grid-cols-2 dark:border-slate-700"><div className="min-w-0"><dt className="text-xs font-medium text-slate-400">Organizer</dt><dd className="mt-1 truncate text-slate-700 dark:text-slate-300">{activity.organizer||'—'}</dd></div><div className="min-w-0"><dt className="text-xs font-medium text-slate-400">Achievement</dt><dd className="mt-1 flex items-center gap-1.5 text-slate-700 dark:text-slate-300"><Award size={14} className="shrink-0 text-amber-600"/>{activity.achievement||'—'}</dd></div></dl><div className="mt-auto flex items-center justify-between gap-3 border-t border-slate-100 pt-4 dark:border-slate-700"><span className="inline-flex items-center gap-1.5 text-sm text-slate-500 dark:text-slate-400"><CalendarDays size={15}/>{formatDate(activity.date)}</span>{showDetails&&<Link to={`${detailPath}/${activity.id}`} className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-2 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 dark:text-indigo-400 dark:hover:bg-indigo-900/30">View Details <ArrowUpRight size={15}/></Link>}</div></article>)}</div>}</section>
+  return (
+    <section className="saas-card p-5 sm:p-6">
+      <div className="mb-5">
+        <h2 className="font-heading text-[18px] font-semibold text-[#142B4A]">{title}</h2>
+        {subtitle && <p className="mt-1 text-[13px] text-[#64748B]">{subtitle}</p>}
+      </div>
+      {activities.length === 0 ? (
+        <EmptyState
+          Icon={Award}
+          title="No approved activities yet"
+          description="Verified student activities will appear here once approved."
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 2xl:grid-cols-3">
+          {activities.map((activity) => (
+            <article
+              key={activity.id}
+              className="flex min-w-0 flex-col rounded-[12px] border border-[#E2E8F0] bg-white p-4 transition duration-150 hover:border-[#CBD5E1] hover:shadow-[0_4px_16px_rgba(20,43,74,0.06)] sm:p-5"
+            >
+              {showStudent && (
+                <div className="mb-3.5 flex items-center gap-2.5">
+                  <span
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EFF6FF] text-[11px] font-bold text-[#2563EB]"
+                    aria-hidden="true"
+                  >
+                    {getInitials(activity.student_name)}
+                  </span>
+                  <span className="truncate text-[13px] font-semibold text-[#142B4A]">
+                    {activity.student_name}
+                  </span>
+                </div>
+              )}
+
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  {!showStudent && (
+                    <p className="mb-1 text-[12px] font-semibold text-[#64748B]">{activity.student_name}</p>
+                  )}
+                  <h3 className="font-heading text-[15px] font-semibold leading-snug text-[#142B4A]">
+                    {activity.name}
+                  </h3>
+                  <p className="mt-1 text-[12px] text-[#64748B]">
+                    {activity.category} &bull; {activity.level}
+                  </p>
+                </div>
+                <StatusBadge status={activity.status} />
+              </div>
+
+              <dl className="mt-4 grid grid-cols-1 gap-3 border-t border-[#E2E8F0] pt-3.5 text-[13px] sm:grid-cols-2">
+                <div className="min-w-0">
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-[#94A3B8]">Organizer</dt>
+                  <dd className="mt-0.5 truncate text-[#142B4A]">{activity.organizer || '—'}</dd>
+                </div>
+                <div className="min-w-0">
+                  <dt className="text-[11px] font-medium uppercase tracking-wide text-[#94A3B8]">Achievement</dt>
+                  <dd className="mt-0.5 flex items-center gap-1.5 text-[#142B4A]">
+                    <Award size={14} className="shrink-0 text-[#0F9D8A]" />
+                    <span className="truncate">{activity.achievement || '—'}</span>
+                  </dd>
+                </div>
+              </dl>
+
+              <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#E2E8F0] pt-3.5">
+                <span className="inline-flex items-center gap-1.5 text-[12px] font-medium text-[#64748B]">
+                  <CalendarDays size={14} className="text-[#94A3B8]" />
+                  {formatDate(activity.date)}
+                </span>
+                {showDetails && (
+                  <Link
+                    to={`${detailPath}/${activity.id}`}
+                    className="inline-flex items-center gap-1 whitespace-nowrap rounded-[6px] px-2.5 py-1 text-[12px] font-semibold text-[#2563EB] transition hover:bg-[#EFF6FF]"
+                  >
+                    View Details <ArrowUpRight size={14} />
+                  </Link>
+                )}
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  )
 }

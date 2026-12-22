@@ -1,12 +1,16 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Search, RotateCcw, ExternalLink, Trash2 } from 'lucide-react'
+import { ClipboardList, ExternalLink, RotateCcw, Search, Trash2 } from 'lucide-react'
 import StatusBadge from '../ui/StatusBadge.jsx'
+import Button from '../ui/Button.jsx'
+import EmptyState from '../ui/EmptyState.jsx'
 import { getStudents } from '../../services/studentService.js'
 import { isStaffSubmitted } from '../../services/activityService.js'
 
+const PAGE_SIZE = 10
+
 export default function ActivityBrowser({
-  activities,
+  activities = [],
   basePath = '/staff/verify',
   title = 'Activities',
   withStudent = true,
@@ -18,176 +22,196 @@ export default function ActivityBrowser({
   const [status, setStatus] = useState('All')
   const [category, setCategory] = useState('All')
   const [level, setLevel] = useState('All')
-  const [department, setDepartment] = useState('All')
   const [year, setYear] = useState('All')
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [sort, setSort] = useState('newest')
+  const [page, setPage] = useState(1)
+
   const students = getStudents()
   const q = query.trim().toLowerCase()
-  const filtered = [...activities]
-    .filter((item) => {
-      const student = students.find((person) => String(person.id) === String(item.student_id))
-      return (
-        (!q || `${item.student_name} ${item.name} ${item.student_id} ${item.organizer}`.toLowerCase().includes(q)) &&
-        (status === 'All' || item.status === status) &&
-        (category === 'All' || item.category === category) &&
-        (level === 'All' || item.level === level) &&
-        (department === 'All' || student?.department === department) &&
-        (year === 'All' || student?.year === year) &&
-        (!dateFrom || item.date >= dateFrom) &&
-        (!dateTo || item.date <= dateTo)
-      )
-    })
-    .sort((a, b) =>
-      sort === 'oldest'
-        ? a.date.localeCompare(b.date)
-        : sort === 'student'
-          ? a.student_name.localeCompare(b.student_name)
-          : b.date.localeCompare(a.date)
-    )
+
+  const filtered = useMemo(
+    () =>
+      [...activities]
+        .filter((item) => {
+          const student = students.find((person) => String(person.id) === String(item.student_id))
+          return (
+            (!q || `${item.student_name} ${item.name} ${item.student_id} ${item.organizer}`.toLowerCase().includes(q)) &&
+            (status === 'All' || item.status === status) &&
+            (category === 'All' || item.category === category) &&
+            (level === 'All' || item.level === level) &&
+            (year === 'All' || student?.year === year || item.year === year) &&
+            (!dateFrom || item.date >= dateFrom) &&
+            (!dateTo || item.date <= dateTo)
+          )
+        })
+        .sort((a, b) =>
+          sort === 'oldest'
+            ? String(a.date || '').localeCompare(String(b.date || ''))
+            : sort === 'student'
+              ? String(a.student_name || '').localeCompare(String(b.student_name || ''))
+              : String(b.date || '').localeCompare(String(a.date || ''))
+        ),
+    [activities, students, q, status, category, level, year, dateFrom, dateTo, sort]
+  )
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE))
+  const currentPage = Math.min(page, totalPages)
+  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE)
+
   const options = (key) => [...new Set(activities.map((item) => item[key]).filter(Boolean))].sort()
   const reset = () => {
     setQuery('')
     setStatus('All')
     setCategory('All')
     setLevel('All')
-    setDepartment('All')
     setYear('All')
     setDateFrom('')
     setDateTo('')
     setSort('newest')
+    setPage(1)
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm dark:border-slate-700 dark:bg-slate-800/60">
-      <div className="border-b border-slate-100 p-4 sm:p-5 dark:border-slate-700">
+    <section className="saas-table-wrap">
+      <div className="border-b border-[#E2E8F0] p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 className="font-semibold text-slate-900 dark:text-slate-100">{title}</h2>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            <h2 className="font-heading text-[18px] font-semibold text-[#142B4A]">{title}</h2>
+            <p className="mt-0.5 text-[13px] text-[#64748B]">
               {filtered.length} record{filtered.length === 1 ? '' : 's'} found
             </p>
           </div>
-          <button
-            type="button"
-            onClick={reset}
-            className="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-700"
-          >
-            <RotateCcw size={15} />
-            Reset
-          </button>
+          <Button variant="secondary" size="sm" onClick={reset}>
+            <RotateCcw size={14} /> Reset Filters
+          </Button>
         </div>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
-          <label className="relative sm:col-span-2">
-            <span className="sr-only">Search activities</span>
-            <Search size={16} className="absolute left-3 top-3 text-slate-400" />
+
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="relative sm:col-span-2">
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
             <input
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search student, title, PRN..."
-              className="h-10 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200 dark:placeholder:text-slate-500"
+              onChange={(e) => {
+                setQuery(e.target.value)
+                setPage(1)
+              }}
+              placeholder="Search student, title, PRN, organizer..."
+              className="saas-input pl-9 pr-3"
             />
-          </label>
-          <Select label="Status" value={status} onChange={setStatus} options={['All', 'Pending', 'Verified', 'Rejected', 'Draft']} />
-          <Select label="Category" value={category} onChange={setCategory} options={['All', ...options('category')]} />
-          <Select label="Level" value={level} onChange={setLevel} options={['All', ...options('level')]} />
-          <Select label="Year" value={year} onChange={setYear} options={['All', ...new Set(students.map((s) => s.year).filter(Boolean))]} />
-          <label className="text-xs text-slate-500 dark:text-slate-400">
-            From date
+          </div>
+          <Select label="Status" value={status} onChange={(v) => { setStatus(v); setPage(1) }} options={['All', 'Pending', 'Verified', 'Rejected', 'Draft']} />
+          <Select label="Category" value={category} onChange={(v) => { setCategory(v); setPage(1) }} options={['All', ...options('category')]} />
+          <Select label="Level" value={level} onChange={(v) => { setLevel(v); setPage(1) }} options={['All', ...options('level')]} />
+          <Select label="Year" value={year} onChange={(v) => { setYear(v); setPage(1) }} options={['All', ...new Set(students.map((s) => s.year).filter(Boolean))]} />
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-[#64748B]">From date</label>
             <input
               aria-label="From date"
               type="date"
               value={dateFrom}
-              onChange={(e) => setDateFrom(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-2 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
+              onChange={(e) => { setDateFrom(e.target.value); setPage(1) }}
+              className="saas-input"
             />
-          </label>
-          <label className="text-xs text-slate-500 dark:text-slate-400">
-            To date
+          </div>
+          <div>
+            <label className="mb-1 block text-[11px] font-semibold text-[#64748B]">To date</label>
             <input
               aria-label="To date"
               type="date"
               value={dateTo}
-              onChange={(e) => setDateTo(e.target.value)}
-              className="mt-1 h-10 w-full rounded-xl border border-slate-200 bg-white px-2 text-sm dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
+              onChange={(e) => { setDateTo(e.target.value); setPage(1) }}
+              className="saas-input"
             />
-          </label>
-          <Select label="Sort" value={sort} onChange={setSort} options={['newest', 'oldest', 'student']} labels={{ newest: 'Newest', oldest: 'Oldest', student: 'Student name' }} />
+          </div>
+          <div className="sm:col-span-2 xl:col-span-4 flex justify-end">
+            <div className="w-full sm:w-52">
+              <Select
+                label="Sort"
+                value={sort}
+                onChange={setSort}
+                options={['newest', 'oldest', 'student']}
+                labels={{ newest: 'Sort: Newest First', oldest: 'Sort: Oldest First', student: 'Sort: Student Name' }}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
+      {/* Desktop Table */}
       <div className="hidden overflow-x-auto md:block">
-        <table className="w-full min-w-[900px] text-left">
-          <thead className="bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500 dark:bg-slate-800/50 dark:text-slate-400">
+        <table className="saas-table min-w-[880px]">
+          <thead>
             <tr>
-              {withStudent && <th className="px-5 py-3">Submitter / Recipient</th>}
-              <th className="px-4 py-3">Activity</th>
-              <th className="px-4 py-3">Category / Level</th>
-              <th className="px-4 py-3">Date</th>
-              <th className="px-4 py-3">Status</th>
-              {showReason && <th className="px-4 py-3">Rejection reason</th>}
-              <th className="px-5 py-3 text-right">Action</th>
+              {withStudent && <th>Submitter / Recipient</th>}
+              <th>Activity</th>
+              <th>Category / Level</th>
+              <th>Date</th>
+              <th>Status</th>
+              {showReason && <th>Rejection Reason</th>}
+              <th className="text-right">Action</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-slate-100 dark:divide-slate-700">
-            {filtered.map((item) => (
-              <tr key={item.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-700/30">
+          <tbody>
+            {paginated.map((item) => (
+              <tr key={item.id}>
                 {withStudent && (
-                  <td className="px-5 py-4">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">{item.student_name}</p>
+                  <td>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <p className="font-semibold text-[#142B4A]">{item.student_name}</p>
                       {isStaffSubmitted(item) && (
-                        <span className="rounded-full bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        <span className="rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]">
                           Staff Added
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {item.student_id || item.prn} · Roll {item.roll_no || '—'}
+                    <p className="text-[12px] text-[#64748B] font-mono">
+                      {item.student_id || item.prn}
+                      {item.roll_no && String(item.roll_no).toUpperCase() !== String(item.student_id || item.prn || '').toUpperCase()
+                        ? ` · Roll ${item.roll_no}`
+                        : ''}
                     </p>
                   </td>
                 )}
-                <td className="px-4 py-4">
-                  <p className="max-w-xs text-sm font-semibold text-slate-800 dark:text-slate-200">{item.name}</p>
-                  <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{item.organizer || 'Organizer not listed'}</p>
-                  <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">Achievement: {item.achievement || '—'}</p>
+                <td>
+                  <p className="max-w-xs font-semibold text-[#142B4A]">{item.name}</p>
+                  <p className="text-[12px] text-[#64748B]">{item.organizer || 'Organizer not listed'}</p>
+                  <p className="text-[11px] text-[#94A3B8]">Achievement: {item.achievement || '—'}</p>
                 </td>
-                <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">
-                  {item.category}
-                  <p className="mt-1 text-xs text-slate-400 dark:text-slate-500">{item.level}</p>
+                <td>
+                  <p className="font-medium text-[#142B4A]">{item.category}</p>
+                  <p className="text-[12px] text-[#64748B]">{item.level}</p>
                 </td>
-                <td className="px-4 py-4 text-sm text-slate-600 dark:text-slate-400">{item.date}</td>
-                <td className="px-4 py-4">
-                  <StatusBadge status={item.status} />
-                </td>
+                <td className="text-[#64748B] whitespace-nowrap">{item.date}</td>
+                <td><StatusBadge status={item.status} /></td>
                 {showReason && (
-                  <td className="max-w-48 px-4 py-4 text-sm text-rose-700 dark:text-rose-400">
-                    {item.rejection_reason || item.remarks || '—'}
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                  <td className="max-w-[200px] text-[#DC2626]">
+                    <p className="text-[12px]">{item.rejection_reason || item.remarks || '—'}</p>
+                    <p className="mt-0.5 text-[11px] text-[#94A3B8]">
                       {item.rejected_by || ''} {item.rejected_at || ''}
                     </p>
                   </td>
                 )}
-                <td className="px-5 py-4 text-right">
-                  <div className="flex justify-end gap-1">
+                <td className="text-right">
+                  <div className="inline-flex items-center justify-end gap-1.5">
                     <Link
                       to={`${basePath}/${item.id}`}
-                      className="inline-flex items-center gap-1 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-900/30 dark:text-indigo-300 dark:hover:bg-indigo-900/50"
+                      className="inline-flex h-8 items-center gap-1 rounded-[6px] bg-[#EFF6FF] px-3 text-[12px] font-semibold text-[#2563EB] transition hover:bg-[#DBEAFE]"
                     >
-                      View <ExternalLink size={14} />
+                      View <ExternalLink size={13} />
                     </Link>
                     {reviewActions && item.status === 'Pending' && (
                       <>
                         <Link
                           to={`${basePath}/${item.id}?decision=Verified`}
-                          className="rounded-lg bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-900/30 dark:text-emerald-300 dark:hover:bg-emerald-900/50"
+                          className="inline-flex h-8 items-center rounded-[6px] bg-[#ECFDF5] px-2.5 text-[12px] font-semibold text-[#0F9D8A] hover:bg-[#d1fae5]"
                         >
                           Verify
                         </Link>
                         <Link
                           to={`${basePath}/${item.id}?decision=Rejected`}
-                          className="rounded-lg bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 hover:bg-rose-100 dark:bg-rose-900/30 dark:text-rose-300 dark:hover:bg-rose-900/50"
+                          className="inline-flex h-8 items-center rounded-[6px] bg-[#FEF2F2] px-2.5 text-[12px] font-semibold text-[#DC2626] hover:bg-[#FEE2E2]"
                         >
                           Reject
                         </Link>
@@ -198,9 +222,10 @@ export default function ActivityBrowser({
                         type="button"
                         onClick={() => onDelete(item)}
                         aria-label={`Delete ${item.name}`}
-                        className="rounded-lg bg-rose-50 px-2.5 py-2 text-rose-600 hover:bg-rose-100 dark:bg-rose-900/30 dark:text-rose-400 dark:hover:bg-rose-900/50"
+                        title="Delete"
+                        className="flex h-8 w-8 items-center justify-center rounded-[6px] bg-[#FEF2F2] text-[#DC2626] transition hover:bg-[#FEE2E2] cursor-pointer"
                       >
-                        <Trash2 size={15} />
+                        <Trash2 size={14} />
                       </button>
                     )}
                   </div>
@@ -211,49 +236,52 @@ export default function ActivityBrowser({
         </table>
       </div>
 
-      <div className="divide-y divide-slate-100 md:hidden dark:divide-slate-700">
-        {filtered.map((item) => (
+      {/* Mobile Cards */}
+      <div className="divide-y divide-[#E2E8F0] md:hidden">
+        {paginated.map((item) => (
           <article key={item.id} className="space-y-3 p-4">
             <div className="flex items-start justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2">
-                  <p className="font-semibold text-slate-900 dark:text-slate-100">{item.name}</p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <p className="font-semibold text-[#142B4A]">{item.name}</p>
                   {isStaffSubmitted(item) && (
-                    <span className="rounded-full bg-amber-100 dark:bg-amber-900/40 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                    <span className="rounded-full bg-[#FFFBEB] px-2 py-0.5 text-[10px] font-semibold text-[#B45309]">
                       Staff Added
                     </span>
                   )}
                 </div>
                 {withStudent && (
-                  <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                    {item.student_name} · {item.student_id} · Roll {item.roll_no || '—'}
+                  <p className="mt-0.5 text-[12px] text-[#64748B]">
+                    {item.student_name} &bull; {item.student_id || item.prn}
                   </p>
                 )}
               </div>
               <StatusBadge status={item.status} />
             </div>
-            <div className="grid grid-cols-2 gap-2 text-sm text-slate-600 dark:text-slate-400">
-              <span>{item.category} · {item.level}</span>
+            <div className="flex flex-wrap items-center gap-3 text-[12px] text-[#64748B]">
+              <span>{item.category} &bull; {item.level}</span>
               <span>{item.date}</span>
             </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">{item.organizer} · {item.achievement}</p>
             {showReason && item.status === 'Rejected' && (
-              <p className="text-sm text-rose-700 dark:text-rose-400">
-                {item.rejection_reason || item.remarks || 'No reason recorded.'} · {item.rejected_by || ''}
+              <p className="rounded-[6px] bg-[#FEF2F2] px-2.5 py-1.5 text-[12px] text-[#DC2626]">
+                {item.rejection_reason || item.remarks || 'No reason recorded.'}
               </p>
             )}
-            <div className="flex flex-wrap items-center gap-3">
-              <Link to={`${basePath}/${item.id}`} className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-700 dark:text-indigo-400">
-                View details <ExternalLink size={14} />
+            <div className="flex flex-wrap items-center gap-2 pt-1">
+              <Link
+                to={`${basePath}/${item.id}`}
+                className="inline-flex h-8 items-center gap-1 rounded-[6px] bg-[#EFF6FF] px-3 text-[12px] font-semibold text-[#2563EB]"
+              >
+                View Details <ExternalLink size={13} />
               </Link>
               {reviewActions && item.status === 'Pending' && (
                 <>
-                  <Link to={`${basePath}/${item.id}?decision=Verified`} className="text-sm font-semibold text-emerald-700 dark:text-emerald-400">Verify</Link>
-                  <Link to={`${basePath}/${item.id}?decision=Rejected`} className="text-sm font-semibold text-rose-700 dark:text-rose-400">Reject</Link>
+                  <Link to={`${basePath}/${item.id}?decision=Verified`} className="inline-flex h-8 items-center rounded-[6px] bg-[#ECFDF5] px-2.5 text-[12px] font-semibold text-[#0F9D8A]">Verify</Link>
+                  <Link to={`${basePath}/${item.id}?decision=Rejected`} className="inline-flex h-8 items-center rounded-[6px] bg-[#FEF2F2] px-2.5 text-[12px] font-semibold text-[#DC2626]">Reject</Link>
                 </>
               )}
               {onDelete && (
-                <button type="button" onClick={() => onDelete(item)} className="text-sm font-semibold text-rose-600">
+                <button type="button" onClick={() => onDelete(item)} className="inline-flex h-8 items-center rounded-[6px] bg-[#FEF2F2] px-2.5 text-[12px] font-semibold text-[#DC2626] cursor-pointer">
                   Delete
                 </button>
               )}
@@ -263,8 +291,29 @@ export default function ActivityBrowser({
       </div>
 
       {filtered.length === 0 && (
-        <div className="p-10 text-center text-sm text-slate-500 dark:text-slate-400">
-          No {title.toLowerCase()} match these filters.
+        <div className="p-8">
+          <EmptyState
+            Icon={ClipboardList}
+            title="No matching records"
+            description={`No ${title.toLowerCase()} match these filter criteria.`}
+          />
+        </div>
+      )}
+
+      {filtered.length > PAGE_SIZE && (
+        <div className="flex items-center justify-between border-t border-[#E2E8F0] bg-[#F8FAFC] px-5 py-3 text-[13px] text-[#64748B]">
+          <span>
+            Showing {(currentPage - 1) * PAGE_SIZE + 1}–{Math.min(currentPage * PAGE_SIZE, filtered.length)} of {filtered.length}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" disabled={currentPage <= 1} onClick={() => setPage((p) => p - 1)}>
+              Previous
+            </Button>
+            <span className="text-[12px] font-semibold text-[#142B4A]">{currentPage} / {totalPages}</span>
+            <Button variant="secondary" size="sm" disabled={currentPage >= totalPages} onClick={() => setPage((p) => p + 1)}>
+              Next
+            </Button>
+          </div>
         </div>
       )}
     </section>
@@ -273,15 +322,10 @@ export default function ActivityBrowser({
 
 function Select({ label, value, onChange, options, labels = {} }) {
   return (
-    <select
-      aria-label={label}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-      className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-700 focus:border-indigo-500 focus:outline-none focus:ring-4 focus:ring-indigo-500/10 dark:border-slate-600 dark:bg-slate-700 dark:text-slate-200"
-    >
+    <select aria-label={label} value={value} onChange={(e) => onChange(e.target.value)} className="saas-select">
       {options.map((o) => (
         <option key={o} value={o}>
-          {labels[o] || o}
+          {labels[o] || (o === 'All' ? `All ${label}` : o)}
         </option>
       ))}
     </select>

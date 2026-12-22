@@ -24,22 +24,25 @@ export default class ErrorBoundary extends Component {
   render() {
     if (this.state.hasError) {
       return (
-        <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5 py-10">
-          <section role="alert" className="max-w-lg w-full rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-lg">
-            <span className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 text-rose-600 mb-2">
-              <CircleAlert size={32} />
+        <main className="flex min-h-screen items-center justify-center bg-[#F5F7FB] px-5 py-10">
+          <section
+            role="alert"
+            className="w-full max-w-lg rounded-[16px] border border-[#E2E8F0] bg-white p-8 text-center shadow-[0_12px_40px_rgba(20,43,74,0.08)]"
+          >
+            <span className="mx-auto mb-3 inline-flex h-14 w-14 items-center justify-center rounded-full bg-[#FEF2F2] text-[#DC2626]">
+              <CircleAlert size={30} />
             </span>
-            <h1 className="mt-3 text-2xl font-bold text-slate-900">Something went wrong</h1>
-            <p className="mt-2 text-sm text-slate-500">
+            <h1 className="font-heading text-[22px] font-bold text-[#142B4A]">Something went wrong</h1>
+            <p className="mt-2 text-[14px] text-[#64748B]">
               {this.state.error?.message || 'This page could not be displayed. You can return to the home page and try again.'}
             </p>
 
             {this.state.error?.stack && (
-              <details className="mt-4 text-left">
-                <summary className="cursor-pointer text-xs font-semibold text-slate-400 hover:text-slate-600">
+              <details className="mt-5 text-left">
+                <summary className="cursor-pointer text-[12px] font-semibold text-[#64748B] hover:text-[#142B4A]">
                   View technical error details
                 </summary>
-                <pre className="mt-2 max-h-40 overflow-auto rounded-xl bg-slate-900 p-3 text-[11px] text-rose-300 font-mono">
+                <pre className="mt-2 max-h-40 overflow-auto rounded-[8px] bg-[#142B4A] p-3 text-[11px] text-[#FEE2E2] font-mono">
                   {this.state.error.stack}
                 </pre>
               </details>
@@ -49,16 +52,16 @@ export default class ErrorBoundary extends Component {
               <button
                 type="button"
                 onClick={this.handleReset}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-100 transition"
+                className="inline-flex h-10 items-center gap-2 rounded-[8px] border border-[#E2E8F0] bg-white px-4 text-[14px] font-semibold text-[#142B4A] hover:bg-[#F8FAFC] transition cursor-pointer"
               >
                 <RotateCcw size={16} /> Try Again
               </button>
               <Link
                 to="/"
                 onClick={() => this.setState({ hasError: false, error: null })}
-                className="inline-flex items-center rounded-xl bg-indigo-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-800 transition"
+                className="inline-flex h-10 items-center rounded-[8px] bg-[#2563EB] px-5 text-[14px] font-semibold text-white hover:bg-[#1D4ED8] transition"
               >
-                Back to home
+                Back to Home
               </Link>
             </div>
           </section>

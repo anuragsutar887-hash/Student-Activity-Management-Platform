@@ -3,30 +3,21 @@ import { createContext, useContext, useEffect, useState } from 'react'
 const ThemeContext = createContext({ theme: 'light', toggleTheme: () => {} })
 
 export function ThemeProvider({ children }) {
-  const [theme, setTheme] = useState(() => {
-    try {
-      return localStorage.getItem('itpulse-theme') || 'light'
-    } catch {
-      return 'light'
-    }
-  })
+  // Keep enterprise light SaaS palette as the active visual identity.
+  const [theme] = useState('light')
 
   useEffect(() => {
     const root = document.documentElement
-    if (theme === 'dark') {
-      root.classList.add('dark')
-    } else {
-      root.classList.remove('dark')
-    }
+    root.classList.remove('dark')
     try {
-      localStorage.setItem('itpulse-theme', theme)
+      localStorage.setItem('itpulse-theme', 'light')
     } catch {
       /* ignore */
     }
   }, [theme])
 
   function toggleTheme() {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))
+    // Preserved API for compatibility with existing components.
   }
 
   return (
@@ -36,6 +27,7 @@ export function ThemeProvider({ children }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components
 export function useTheme() {
   return useContext(ThemeContext)
 }

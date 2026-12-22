@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   BookOpen, ChevronRight, Plus, RefreshCw, Search, UserCheck, X,
 } from 'lucide-react'
@@ -146,7 +146,7 @@ export default function AcademicGroups() {
           </button>
         </div>
 
-        {notice && <div role="status" className="rounded-2xl p-4 text-sm font-semibold border bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">{notice}</div>}
+        {notice && <div role="status" className="rounded-[12px] p-4 text-sm font-semibold border bg-emerald-50 dark:bg-emerald-900/20 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800">{notice}</div>}
 
         <div className="grid gap-6 lg:grid-cols-5">
           {/* Classes List */}
@@ -157,11 +157,11 @@ export default function AcademicGroups() {
                 className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-800 pl-9 pr-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500" />
             </div>
             {filteredClasses.length === 0 ? (
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-8 text-center text-sm text-slate-400">No groups found.</div>
+              <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-8 text-center text-sm text-slate-400">No groups found.</div>
             ) : (
               filteredClasses.map(c => (
                 <button key={c.id} type="button" onClick={() => selectClass(c)}
-                  className={`w-full rounded-2xl border p-4 text-left transition ${selectedClass?.id === c.id ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:border-indigo-200'}`}>
+                  className={`w-full rounded-[12px] border p-4 text-left transition ${selectedClass?.id === c.id ? 'border-indigo-400 bg-indigo-50 dark:bg-indigo-900/20' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 hover:border-indigo-200'}`}>
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">{c.year_level} — {c.department}</p>
@@ -180,13 +180,13 @@ export default function AcademicGroups() {
           {/* Group Detail */}
           <div className="lg:col-span-3">
             {!selectedClass ? (
-              <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-12 text-center">
+              <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-12 text-center">
                 <BookOpen className="mx-auto mb-3 text-slate-300" size={40} />
                 <p className="text-slate-500 dark:text-slate-400">Select an academic group to see details</p>
               </div>
             ) : (
               <div className="space-y-4">
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5">
+                <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5">
                   <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">{classLabel(selectedClass)}</h2>
                   <div className="mt-3 grid grid-cols-2 gap-3">
                     <div className="rounded-xl bg-slate-50 dark:bg-slate-700/40 p-3">
@@ -231,7 +231,7 @@ export default function AcademicGroups() {
                 </div>
 
                 {/* Students */}
-                <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5">
+                <div className="rounded-[12px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-5">
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="font-semibold text-slate-900 dark:text-slate-100">Students ({memberships.length})</h3>
                     <button id="btn-enroll-student" type="button" onClick={() => { setEnrollSearch(''); setEnrollSelected(null); setFormError(''); setEnrollOpen(true) }}

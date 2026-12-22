@@ -37,7 +37,7 @@ export default function MyActivities() {
 
   return (
     <StudentLayout title="My Activities">
-      <main>
+      <div>
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">My Activities</h2>
           <div className="flex flex-wrap gap-2">
@@ -54,22 +54,22 @@ export default function MyActivities() {
             </Button>
           </div>
         </div>
-        <div className="mb-5 grid gap-3 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mb-5 grid gap-3 rounded-[12px] border border-[#E2E8F0] bg-white p-4 shadow-[0_2px_12px_rgba(20,43,74,0.05)] sm:grid-cols-2 lg:grid-cols-5">
           <label className="relative sm:col-span-2">
             <span className="sr-only">Search activities</span>
-            <Search size={17} className="absolute left-3 top-3 text-slate-400" />
+            <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[#94A3B8]" />
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search activities..."
-              className="h-10 w-full rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 pl-9 pr-3 text-sm text-slate-900 dark:text-slate-100 outline-none focus:border-indigo-500"
+              className="saas-input pl-9 pr-3"
             />
           </label>
           <select
             aria-label="Filter by status"
             value={status}
             onChange={(e) => setStatus(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-800 dark:text-slate-200 outline-none"
+            className="saas-select"
           >
             <option>All statuses</option>
             {['Verified', 'Pending', 'Rejected', 'Draft'].map((item) => <option key={item}>{item}</option>)}
@@ -78,7 +78,7 @@ export default function MyActivities() {
             aria-label="Filter by category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-800 dark:text-slate-200 outline-none"
+            className="saas-select"
           >
             <option>All categories</option>
             {categories.map((item) => <option key={item}>{item}</option>)}
@@ -87,13 +87,13 @@ export default function MyActivities() {
             aria-label="Sort by date"
             value={sort}
             onChange={(e) => setSort(e.target.value)}
-            className="h-10 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 text-sm text-slate-800 dark:text-slate-200 outline-none"
+            className="saas-select"
           >
             <option value="newest">Newest first</option>
             <option value="oldest">Oldest first</option>
           </select>
         </div>
-        <section className="overflow-hidden rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm">
+        <section className="saas-table-wrap">
           {filtered.length === 0 ? (
             <div className="px-6 py-12 text-center">
               <ClipboardList className="mx-auto text-slate-300 dark:text-slate-600" size={28} />
@@ -116,7 +116,7 @@ export default function MyActivities() {
         >
           {deleteTarget && <p className="text-sm text-slate-600 dark:text-slate-300">"{deleteTarget.name}" will be removed from your activity records.</p>}
         </Modal>
-      </main>
+      </div>
     </StudentLayout>
   )
 }

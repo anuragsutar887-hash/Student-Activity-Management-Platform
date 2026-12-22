@@ -44,6 +44,17 @@ export function exportStudentActivitiesCsv(student, activities = []) {
   downloadBlob(`${getStudentFilePrefix(student)}-activities.csv`, csv, 'text/csv;charset=utf-8')
 }
 
+function formatStudentIdMeta(student, separator = ' | ') {
+  const prn = String(student?.prn || '').trim()
+  const roll = String(student?.roll_no || '').trim()
+  const parts = [`PRN: ${escapeHtml(prn || '—')}`]
+  if (roll && roll.toUpperCase() !== prn.toUpperCase()) {
+    parts.push(`Roll No: ${escapeHtml(roll)}`)
+  }
+  parts.push(escapeHtml(student?.department || 'Information Technology'))
+  return parts.join(separator)
+}
+
 export function exportStudentActivitiesExcel(student, activities = []) {
   const rows = buildStudentRows(activities)
   const tableRows = [COLUMNS, ...rows]
@@ -57,7 +68,7 @@ export function exportStudentActivitiesExcel(student, activities = []) {
 
   const html = `<html><meta charset="utf-8"><body>
     <h2>${escapeHtml(student?.name || 'Student')} — Activities Report</h2>
-    <p>PRN: ${escapeHtml(student?.prn || '—')} | Roll No: ${escapeHtml(student?.roll_no || '—')} | Department: ${escapeHtml(student?.department || 'Information Technology')}</p>
+    <p>${formatStudentIdMeta(student, ' | ')}</p>
     <table>${tableRows}</table>
   </body></html>`
 
@@ -90,7 +101,7 @@ export function exportStudentActivitiesPdf(student, activities = []) {
     </head>
     <body>
       <h1>${escapeHtml(student?.name || 'Student')} — My Activities (${activities.length})</h1>
-      <p>PRN: ${escapeHtml(student?.prn || '—')} &bull; Roll No: ${escapeHtml(student?.roll_no || '—')} &bull; ${escapeHtml(student?.department || 'Information Technology')}</p>
+      <p>${formatStudentIdMeta(student, ' &bull; ')}</p>
       <table>
         <thead><tr>${COLUMNS.map((c) => `<th>${escapeHtml(c)}</th>`).join('')}</tr></thead>
         <tbody>${bodyRows}</tbody>

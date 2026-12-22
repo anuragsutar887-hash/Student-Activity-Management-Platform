@@ -110,7 +110,7 @@ export default function StudentProfile() {
 
   return (
     <StudentLayout title="My Student Profile">
-      <main className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-5xl">
         <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
           <h1 className="text-2xl font-extrabold text-slate-900 dark:text-slate-100 sm:text-3xl">Profile</h1>
           <Button variant="secondary" onClick={() => {
@@ -134,10 +134,10 @@ export default function StudentProfile() {
         )}
 
         {/* Profile Card */}
-        <section className="rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm sm:p-8">
+        <section className="saas-card p-6 sm:p-8">
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-center">
             <div className="flex items-center gap-4">
-              <span className="flex h-20 w-20 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-700 to-violet-800 text-2xl font-bold text-white shadow-md">
+              <span className="flex h-20 w-20 items-center justify-center rounded-[12px] bg-[#142B4A] font-heading text-2xl font-bold text-white">
                 {initials}
               </span>
               <div>
@@ -183,7 +183,7 @@ export default function StudentProfile() {
         </section>
 
         {/* Verified Portfolio List */}
-        <section className="mt-6 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-sm">
+        <section className="mt-6 saas-card p-5 sm:p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">Verified Certificates</h2>
             <span className="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded-full">
@@ -321,7 +321,7 @@ export default function StudentProfile() {
           onClose={() => setSelectedCert(null)}
           activity={selectedCert}
         />
-      </main>
+      </div>
     </StudentLayout>
   )
 }

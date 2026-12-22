@@ -1,6 +1,7 @@
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { ThemeProvider } from './context/ThemeContext.jsx'
+import { ToastProvider } from './context/ToastContext.jsx'
 import { useAuth } from './context/authContextValue.js'
 import Landing from './pages/Landing.jsx'
 import Login from './pages/auth/Login.jsx'
@@ -116,9 +117,11 @@ export default function App() {
     <BrowserRouter>
       <ErrorBoundary>
         <ThemeProvider>
-          <AuthProvider>
-            <AppRoutes />
-          </AuthProvider>
+          <ToastProvider>
+            <AuthProvider>
+              <AppRoutes />
+            </AuthProvider>
+          </ToastProvider>
         </ThemeProvider>
       </ErrorBoundary>
     </BrowserRouter>

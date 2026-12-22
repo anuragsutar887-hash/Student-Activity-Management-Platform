@@ -1,7 +1,8 @@
 import { isSupabaseConfigured, supabase } from '../lib/supabase.js'
-import { getStudentById, getStudents, registerStudentPrn, updateStudent } from './studentService.js'
+import { getStudentById, getStudents, registerStudentPrn, saveStudent, updateStudent } from './studentService.js'
 import {
   addAuditLog,
+  addExtraStaff,
   getStaffByEmail,
   updateExtraStaff,
   updateStudentMembershipProfile,
@@ -61,7 +62,47 @@ function generateToken() {
 const EXPIRY_LABEL = '30 minutes'
 
 function buildOriginUrl() {
+  const configured = String(import.meta.env.VITE_PUBLIC_APP_URL || '').trim().replace(/\/+$/, '')
+  if (configured && /^https?:\/\/.+/.test(configured)) {
+    return configured
+  }
   return typeof window !== 'undefined' ? window.location.origin : 'https://itvertex.vercel.app'
+}
+
+function decodeSignedTokenJti(token) {
+  try {
+    const parts = String(token || '').split('.')
+    if (parts.length !== 2 || !parts[0]) return ''
+    const base64 = parts[0].replaceAll('-', '+').replaceAll('_', '/')
+    const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
+    const parsed = JSON.parse(atob(padded))
+    return String(parsed?.jti || '')
+  } catch {
+    return ''
+  }
+}
+
+function markTokenUsedLocally(token, record = null) {
+  const cleanToken = String(token || '').trim()
+  const jti = record?.jti || decodeSignedTokenJti(cleanToken)
+  const current = readTokens()
+  let found = false
+  const next = current.map((t) => {
+    if (t.token === cleanToken || (jti && t.jti && t.jti === jti)) {
+      found = true
+      return { ...t, used: true }
+    }
+    return t
+  })
+  if (!found && cleanToken) {
+    next.unshift({
+      ...(record || {}),
+      token: cleanToken,
+      jti,
+      used: true,
+    })
+  }
+  saveTokens(next.slice(0, 50))
 }
 
 async function dispatchPortalEmail({
@@ -72,6 +113,7 @@ async function dispatchPortalEmail({
   actionUrl,
   expiryTime = EXPIRY_LABEL,
   platformUrl = buildOriginUrl(),
+  resetPayload = null,
 }) {
   const response = await fetch('/api/send-email', {
     method: 'POST',
@@ -84,6 +126,7 @@ async function dispatchPortalEmail({
       action_url: actionUrl,
       expiry_time: expiryTime,
       platform_url: platformUrl,
+      reset_payload: resetPayload,
     }),
   })
 
@@ -117,12 +160,18 @@ export async function createFirstTimeResetLink({ role, identifier, name, rollNo,
   }
 
   const normalizedRole = String(role || 'student').toLowerCase()
+  let accountDepartment = 'Information Technology'
+  let accountYear = '2nd Year'
+  let accountDesignation = ''
+
   if (normalizedRole === 'student') {
     if (!cleanRoll) {
       throw new Error('Enter your roll number.')
     }
     const student = getStudentById(identifier)
     if (!student) throw new Error('Student account not found.')
+    accountDepartment = student.department || accountDepartment
+    accountYear = student.year || accountYear
     updateStudent(student.prn, {
       name: cleanName,
       roll_no: cleanRoll,
@@ -137,6 +186,8 @@ export async function createFirstTimeResetLink({ role, identifier, name, rollNo,
   } else if (normalizedRole === 'staff') {
     const staff = getStaffByEmail(identifier)
     if (!staff) throw new Error('Staff account not found.')
+    accountDepartment = staff.department || accountDepartment
+    accountDesignation = staff.designation || ''
     updateExtraStaff(staff.id, {
       name: cleanName,
       roll_no: cleanRoll || staff.roll_no || '',
@@ -146,16 +197,19 @@ export async function createFirstTimeResetLink({ role, identifier, name, rollNo,
     throw new Error('Unsupported role for password reset.')
   }
 
-  const token = generateToken()
+  const localToken = generateToken()
   const existing = readTokens().filter((t) => !(t.role === normalizedRole && String(t.identifier).toLowerCase() === String(identifier).toLowerCase() && !t.used))
   const record = {
-    token,
+    token: localToken,
     purpose: 'first_setup',
     role: normalizedRole,
     identifier: String(identifier),
     name: cleanName,
     rollNo: cleanRoll,
     personalEmail: cleanEmail,
+    department: accountDepartment,
+    year: accountYear,
+    designation: accountDesignation,
     createdAt: Date.now(),
     expiresAt: Date.now() + 30 * 60 * 1000,
     used: false,
@@ -163,10 +217,10 @@ export async function createFirstTimeResetLink({ role, identifier, name, rollNo,
   saveTokens([record, ...existing].slice(0, 50))
 
   const origin = buildOriginUrl()
-  const resetUrl = `${origin}/reset-password?token=${token}`
+  const resetUrl = `${origin}/reset-password?token=${localToken}`
 
   try {
-    await dispatchPortalEmail({
+    const sentPayload = await dispatchPortalEmail({
       type: 'first_setup',
       to: cleanEmail,
       userName: cleanName,
@@ -174,9 +228,28 @@ export async function createFirstTimeResetLink({ role, identifier, name, rollNo,
       actionUrl: resetUrl,
       expiryTime: EXPIRY_LABEL,
       platformUrl: origin,
+      resetPayload: {
+        purpose: 'first_setup',
+        role: normalizedRole,
+        identifier: String(identifier),
+        name: cleanName,
+        rollNo: cleanRoll,
+        personalEmail: cleanEmail,
+        department: accountDepartment,
+        year: accountYear,
+        designation: accountDesignation,
+      },
     })
+    if (sentPayload?.token) {
+      const signedRecord = {
+        ...record,
+        token: sentPayload.token,
+        jti: decodeSignedTokenJti(sentPayload.token),
+      }
+      saveTokens([signedRecord, ...existing].slice(0, 50))
+    }
   } catch (err) {
-    saveTokens(readTokens().filter((t) => t.token !== token))
+    saveTokens(readTokens().filter((t) => t.token !== localToken))
     throw err
   }
 
@@ -256,16 +329,22 @@ export async function requestForgotPasswordEmail({ role = 'student', identifierO
   const displayName = String(targetAccount.name || identifier).trim()
   const rollNo = accountRole === 'student' ? String(targetAccount.roll_no || '') : ''
 
-  const token = generateToken()
+  const localToken = generateToken()
   const existing = readTokens().filter((t) => !(t.role === accountRole && String(t.identifier).toLowerCase() === identifier.toLowerCase() && !t.used))
+  const accountDepartment = String(targetAccount.department || 'Information Technology')
+  const accountYear = accountRole === 'student' ? String(targetAccount.year || '2nd Year') : ''
+  const accountDesignation = accountRole === 'staff' ? String(targetAccount.designation || '') : ''
   const record = {
-    token,
+    token: localToken,
     purpose: 'forgot_password',
     role: accountRole,
     identifier,
     name: displayName,
     rollNo,
     personalEmail: recipientEmail,
+    department: accountDepartment,
+    year: accountYear,
+    designation: accountDesignation,
     createdAt: Date.now(),
     expiresAt: Date.now() + 30 * 60 * 1000,
     used: false,
@@ -273,10 +352,10 @@ export async function requestForgotPasswordEmail({ role = 'student', identifierO
   saveTokens([record, ...existing].slice(0, 50))
 
   const origin = buildOriginUrl()
-  const resetUrl = `${origin}/reset-password?token=${token}`
+  const resetUrl = `${origin}/reset-password?token=${localToken}`
 
   try {
-    await dispatchPortalEmail({
+    const sentPayload = await dispatchPortalEmail({
       type: 'forgot_password',
       to: recipientEmail,
       userName: displayName,
@@ -284,9 +363,28 @@ export async function requestForgotPasswordEmail({ role = 'student', identifierO
       actionUrl: resetUrl,
       expiryTime: EXPIRY_LABEL,
       platformUrl: origin,
+      resetPayload: {
+        purpose: 'forgot_password',
+        role: accountRole,
+        identifier,
+        name: displayName,
+        rollNo,
+        personalEmail: recipientEmail,
+        department: accountDepartment,
+        year: accountYear,
+        designation: accountDesignation,
+      },
     })
+    if (sentPayload?.token) {
+      const signedRecord = {
+        ...record,
+        token: sentPayload.token,
+        jti: decodeSignedTokenJti(sentPayload.token),
+      }
+      saveTokens([signedRecord, ...existing].slice(0, 50))
+    }
   } catch (err) {
-    saveTokens(readTokens().filter((t) => t.token !== token))
+    saveTokens(readTokens().filter((t) => t.token !== localToken))
     throw err
   }
 
@@ -310,10 +408,109 @@ export async function requestForgotPasswordEmail({ role = 'student', identifierO
 export function validateResetToken(token) {
   const cleanToken = String(token || '').trim()
   if (!cleanToken) throw new Error('Invalid or missing reset token.')
-  const record = readTokens().find((t) => t.token === cleanToken)
+  const jti = decodeSignedTokenJti(cleanToken)
+  const record = readTokens().find((t) => t.token === cleanToken || (jti && t.jti && t.jti === jti))
   if (!record) throw new Error('Invalid password reset link.')
   if (record.used) throw new Error('This password reset link has already been used.')
   if (Date.now() > record.expiresAt) throw new Error('This password reset link has expired.')
+  return record
+}
+
+export async function validateResetTokenAsync(token) {
+  const cleanToken = String(token || '').trim()
+  if (!cleanToken) throw new Error('Invalid or missing reset token.')
+
+  const jti = decodeSignedTokenJti(cleanToken)
+  const localMatch = readTokens().find((t) => t.token === cleanToken || (jti && t.jti && t.jti === jti))
+  if (localMatch?.used) {
+    throw new Error('This password reset link has already been used.')
+  }
+
+  const response = await fetch('/api/reset-token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'verify', token: cleanToken }),
+  }).catch(() => null)
+
+  if (response && response.status !== 404) {
+    const payload = await response.json().catch(() => ({}))
+    if (response.ok && payload?.valid && payload.record) {
+      return payload.record
+    }
+    throw new Error(payload?.error || 'Invalid password reset link.')
+  }
+
+  return validateResetToken(cleanToken)
+}
+
+export function applyPasswordResetToLocalStore(record, newPassword) {
+  const cleanPass = String(newPassword || '')
+  if (!record || !record.identifier || cleanPass.length < 6) return null
+
+  if (record.role === 'student') {
+    const student = getStudentById(record.identifier)
+    if (student) {
+      updateStudent(student.prn, {
+        name: record.name || student.name,
+        roll_no: record.rollNo || student.roll_no,
+        password: cleanPass,
+        must_change_password: false,
+        first_login_completed: true,
+        personal_email: record.personalEmail || student.personal_email,
+        email: record.personalEmail || student.email,
+      })
+    } else {
+      saveStudent({
+        id: record.identifier,
+        prn: record.identifier,
+        default_prn: record.identifier,
+        roll_no: record.rollNo || record.identifier,
+        name: record.name || `Student ${record.identifier}`,
+        email: record.personalEmail || '',
+        personal_email: record.personalEmail || '',
+        password: cleanPass,
+        department: record.department || 'Information Technology',
+        year: record.year || '2nd Year',
+        status: 'Active',
+        is_trial: false,
+        is_real: true,
+        must_change_password: false,
+        first_login_completed: true,
+      })
+    }
+    updateStudentMembershipProfile({
+      studentPrn: record.identifier,
+      studentName: record.name,
+      studentEmail: record.personalEmail,
+    })
+  } else if (record.role === 'staff') {
+    const staff = getStaffByEmail(record.identifier)
+    if (staff) {
+      updateExtraStaff(staff.id, {
+        name: record.name || staff.name,
+        roll_no: record.rollNo || staff.roll_no || '',
+        password: cleanPass,
+        must_change_password: false,
+        first_login_completed: true,
+        personal_email: record.personalEmail || staff.personal_email,
+      }, record.personalEmail || staff.email)
+    } else {
+      const created = addExtraStaff({
+        name: record.name || record.identifier,
+        email: record.identifier,
+        password: cleanPass,
+        department: record.department || 'Information Technology',
+        designation: record.designation || 'Batch Coordinator',
+      }, record.personalEmail || record.identifier)
+      updateExtraStaff(created.id, {
+        roll_no: record.rollNo || '',
+        must_change_password: false,
+        first_login_completed: true,
+        personal_email: record.personalEmail || '',
+      }, record.personalEmail || record.identifier)
+    }
+  }
+
   return record
 }
 
@@ -324,33 +521,8 @@ export function completeFirstTimePasswordReset({ token, newPassword }) {
     throw new Error('Password must be at least 6 characters.')
   }
 
-  if (record.role === 'student') {
-    const student = getStudentById(record.identifier)
-    if (!student) throw new Error('Student account not found.')
-    updateStudent(student.prn, {
-      name: record.name || student.name,
-      roll_no: record.rollNo || student.roll_no,
-      password: cleanPass,
-      must_change_password: false,
-      first_login_completed: true,
-      personal_email: record.personalEmail,
-      email: record.personalEmail || student.email,
-    })
-  } else if (record.role === 'staff') {
-    const staff = getStaffByEmail(record.identifier)
-    if (!staff) throw new Error('Staff account not found.')
-    updateExtraStaff(staff.id, {
-      name: record.name || staff.name,
-      roll_no: record.rollNo || staff.roll_no || '',
-      password: cleanPass,
-      must_change_password: false,
-      first_login_completed: true,
-      personal_email: record.personalEmail,
-    }, record.personalEmail)
-  }
-
-  const nextTokens = readTokens().map((t) => (t.token === record.token ? { ...t, used: true } : t))
-  saveTokens(nextTokens)
+  applyPasswordResetToLocalStore(record, cleanPass)
+  markTokenUsedLocally(token, record)
 
   addAuditLog({
     actor: record.personalEmail,
@@ -362,6 +534,69 @@ export function completeFirstTimePasswordReset({ token, newPassword }) {
   })
 
   return record
+}
+
+export async function completePasswordResetAsync({ token, newPassword }) {
+  const cleanToken = String(token || '').trim()
+  const cleanPass = String(newPassword || '')
+  if (cleanPass.length < 6) {
+    throw new Error('Password must be at least 6 characters.')
+  }
+
+  let record = null
+  let handledByServer = false
+
+  const response = await fetch('/api/reset-token', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'complete', token: cleanToken, newPassword: cleanPass }),
+  }).catch(() => null)
+
+  if (response && response.status !== 404) {
+    const payload = await response.json().catch(() => ({}))
+    if (!response.ok || !payload?.completed || !payload.record) {
+      throw new Error(payload?.error || 'Could not update password.')
+    }
+    record = payload.record
+    handledByServer = true
+  }
+
+  if (!handledByServer) {
+    record = validateResetToken(cleanToken)
+  }
+
+  applyPasswordResetToLocalStore(record, cleanPass)
+  markTokenUsedLocally(cleanToken, record)
+
+  addAuditLog({
+    actor: record.personalEmail,
+    actorRole: record.role,
+    action: record.purpose === 'forgot_password' ? 'forgot_password_reset' : 'first_time_password_changed',
+    targetType: record.role,
+    targetId: record.identifier,
+    targetLabel: `${record.identifier} updated password via email link`,
+  })
+
+  return record
+}
+
+export async function syncCrossDeviceResetIfNeeded({ role, identifier, password }) {
+  try {
+    const response = await fetch('/api/reset-token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'verify-credential', role, identifier, password }),
+    })
+    if (!response.ok) return false
+    const payload = await response.json().catch(() => ({}))
+    if (payload?.matched && payload.record) {
+      applyPasswordResetToLocalStore(payload.record, password)
+      return true
+    }
+  } catch {
+    // ignore when offline or API unavailable
+  }
+  return false
 }
 
 /**

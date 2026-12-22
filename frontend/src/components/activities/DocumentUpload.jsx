@@ -9,14 +9,10 @@ function readableSize(bytes) {
   return bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
 
-/**
- * onChange is called with:
- *   { name: string, data: string (Data URL) }  — when a file is chosen
- *   '' or null                                  — when file is removed
- */
 export default function DocumentUpload({ value = '', onChange }) {
   const inputRef = useRef(null)
   const [file, setFile] = useState(null)
+  const [preview, setPreview] = useState('')
   const [dragging, setDragging] = useState(false)
   const [error, setError] = useState('')
 
@@ -24,7 +20,7 @@ export default function DocumentUpload({ value = '', onChange }) {
     if (!candidate) return
     const extension = candidate.name.split('.').pop()?.toLowerCase()
     if (!acceptedExtensions.includes(extension)) {
-      setError('Choose a PDF, JPG or PNG file.')
+      setError('Choose a PDF, JPG, or PNG file.')
       return
     }
     if (candidate.size > maximumSize) {
@@ -34,13 +30,15 @@ export default function DocumentUpload({ value = '', onChange }) {
     setError('')
     setFile(candidate)
 
-    // Read file content as Data URL so the actual certificate is preserved
     const reader = new FileReader()
     reader.onload = (event) => {
-      onChange?.({ name: candidate.name, data: event.target.result })
+      const dataUrl = String(event.target.result || '')
+      if (dataUrl.startsWith('data:image/')) setPreview(dataUrl)
+      else setPreview('')
+      onChange?.({ name: candidate.name, data: dataUrl })
     }
     reader.onerror = () => {
-      // Fallback: at minimum store the filename
+      setPreview('')
       onChange?.({ name: candidate.name, data: '' })
     }
     reader.readAsDataURL(candidate)
@@ -48,6 +46,7 @@ export default function DocumentUpload({ value = '', onChange }) {
 
   function removeFile() {
     setFile(null)
+    setPreview('')
     setError('')
     onChange?.('')
     if (inputRef.current) inputRef.current.value = ''
@@ -59,47 +58,80 @@ export default function DocumentUpload({ value = '', onChange }) {
 
   return (
     <div>
-      <input ref={inputRef} id="activity-document" type="file" className="peer sr-only" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg" onChange={(event) => acceptFile(event.target.files?.[0])} />
+      <input
+        ref={inputRef}
+        id="activity-document"
+        type="file"
+        className="peer sr-only"
+        accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg"
+        onChange={(event) => acceptFile(event.target.files?.[0])}
+      />
       <div
-        onDragOver={(event) => { event.preventDefault(); setDragging(true) }}
+        onDragOver={(event) => {
+          event.preventDefault()
+          setDragging(true)
+        }}
         onDragLeave={() => setDragging(false)}
-        onDrop={(event) => { event.preventDefault(); setDragging(false); acceptFile(event.dataTransfer.files?.[0]) }}
-        className={`rounded-2xl border border-dashed p-6 text-center transition-colors ${
+        onDrop={(event) => {
+          event.preventDefault()
+          setDragging(false)
+          acceptFile(event.dataTransfer.files?.[0])
+        }}
+        className={`rounded-[12px] border border-dashed p-6 text-center transition-colors ${
           dragging
-            ? 'border-indigo-500 bg-indigo-50 dark:bg-indigo-950/50'
-            : 'border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 hover:border-indigo-300 dark:hover:border-indigo-600 hover:bg-indigo-50/40 dark:hover:bg-indigo-950/30'
+            ? 'border-[#2563EB] bg-[#EFF6FF]'
+            : 'border-[#CBD5E1] bg-[#F8FAFC] hover:border-[#2563EB] hover:bg-[#EFF6FF]/50'
         }`}
       >
-        <FileUp className="mx-auto text-indigo-600 dark:text-indigo-400" size={24} />
-        <p className="mt-2 text-sm font-semibold text-slate-800 dark:text-slate-200">Upload Certificate / Proof</p>
-        <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Drop a file here or choose one from your device · PDF, JPG or PNG · Up to 10 MB</p>
+        <span className="mx-auto flex h-11 w-11 items-center justify-center rounded-full bg-[#EFF6FF] text-[#2563EB]">
+          <FileUp size={22} />
+        </span>
+        <p className="mt-3 text-[14px] font-semibold text-[#142B4A]">Upload Certificate or Proof</p>
+        <p className="mt-1 text-[12px] text-[#64748B]">
+          Drag and drop a file here, or click to browse &bull; PDF, JPG, PNG up to 10 MB
+        </p>
         <label
           htmlFor="activity-document"
-          className="mt-3 inline-flex cursor-pointer items-center rounded-lg border border-indigo-200 dark:border-indigo-800 bg-white dark:bg-slate-800 px-3 py-2 text-xs font-semibold text-indigo-700 dark:text-indigo-300 transition hover:bg-indigo-50 dark:hover:bg-slate-700 peer-focus-visible:ring-2 peer-focus-visible:ring-indigo-500"
+          className="mt-3.5 inline-flex h-9 cursor-pointer items-center rounded-[8px] border border-[#2563EB]/30 bg-white px-4 text-[13px] font-semibold text-[#2563EB] transition hover:bg-[#EFF6FF]"
         >
-          Choose file
+          Choose File
         </label>
       </div>
+
       {filename && (
-        <div className="mt-3 flex items-center gap-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300">
-            <FileUp size={17} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block truncate text-sm font-medium text-slate-800 dark:text-slate-200">{filename}</span>
-            <span className="mt-0.5 block text-xs text-slate-500 dark:text-slate-400">{type || 'Document'}{size ? ` · ${size}` : ''}</span>
-          </span>
-          <button
-            type="button"
-            aria-label="Remove selected file"
-            onClick={removeFile}
-            className="rounded-lg p-2 text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-          >
-            <X size={16} />
-          </button>
+        <div className="mt-3 rounded-[10px] border border-[#E2E8F0] bg-white p-3">
+          <div className="flex items-center gap-3">
+            {preview ? (
+              <img src={preview} alt="Certificate preview" className="h-11 w-11 shrink-0 rounded-[6px] border border-[#E2E8F0] object-cover" />
+            ) : (
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[8px] bg-[#EFF6FF] text-[#2563EB]">
+                <FileUp size={18} />
+              </span>
+            )}
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-semibold text-[#142B4A]">{filename}</p>
+              <p className="text-[12px] text-[#64748B]">
+                {type || 'Document'}
+                {size ? ` • ${size}` : ''}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-label="Remove selected file"
+              onClick={removeFile}
+              className="flex h-8 w-8 items-center justify-center rounded-[6px] text-[#94A3B8] transition hover:bg-[#FEF2F2] hover:text-[#DC2626] cursor-pointer"
+            >
+              <X size={16} />
+            </button>
+          </div>
         </div>
       )}
-      {error && <p className="mt-2 text-xs text-rose-600" role="alert">{error}</p>}
+
+      {error && (
+        <p className="mt-2 text-[12px] font-medium text-[#DC2626]" role="alert">
+          {error}
+        </p>
+      )}
     </div>
   )
 }

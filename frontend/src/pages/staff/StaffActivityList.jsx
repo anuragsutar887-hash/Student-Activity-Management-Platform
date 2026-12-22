@@ -34,7 +34,7 @@ export default function StaffActivityList({ status }) {
 
   return (
     <StaffLayout title={title}>
-      <main>
+      <div>
         <div className="mb-6">
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">{title}</h2>
         </div>
@@ -57,7 +57,7 @@ export default function StaffActivityList({ status }) {
           showReason={status === 'Rejected'}
           reviewActions={status === 'All' || status === 'Pending'}
         />
-      </main>
+      </div>
     </StaffLayout>
   )
 }

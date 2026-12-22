@@ -135,7 +135,7 @@ export default function VerifyActivity() {
 
   return (
     <Layout title="Certificate Review & Verification">
-      <main className="mx-auto max-w-5xl">
+      <div className="mx-auto max-w-5xl">
         <Link
           to={listPath}
           className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-indigo-700 dark:hover:text-indigo-400 transition"
@@ -144,7 +144,7 @@ export default function VerifyActivity() {
         </Link>
 
         {!activity ? (
-          <section className="rounded-3xl bg-white dark:bg-slate-800/60 p-10 text-center border border-slate-200 dark:border-slate-700">
+          <section className="saas-card p-10 text-center">
             <h1 className="text-lg font-bold text-slate-800 dark:text-slate-200">Record not found</h1>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">This certificate may have been deleted.</p>
           </section>
@@ -157,7 +157,7 @@ export default function VerifyActivity() {
             )}
 
             {/* Main Info */}
-            <section className="rounded-3xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/60 p-6 shadow-sm sm:p-8">
+            <section className="saas-card p-6 sm:p-8">
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <div className="flex items-center gap-2">
@@ -350,7 +350,7 @@ export default function VerifyActivity() {
             />
           </>
         )}
-      </main>
+      </div>
     </Layout>
   )
 }
