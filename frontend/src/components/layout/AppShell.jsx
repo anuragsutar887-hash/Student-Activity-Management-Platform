@@ -161,6 +161,18 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
       .toUpperCase() || 'U'
   const profilePath = `/${role}/profile`
   const prn = currentUser?.prn || ''
+  const userKey = String(currentUser?.prn || currentUser?.email || currentUser?.id || 'guest').toLowerCase()
+  const seenStorageKey = `itvertex-seen-notifs-${role}-${userKey}`
+
+  const [seenNotifKeys, setSeenNotifKeys] = useState(() => {
+    try {
+      const raw = localStorage.getItem(seenStorageKey)
+      const parsed = raw ? JSON.parse(raw) : []
+      return Array.isArray(parsed) ? parsed : []
+    } catch {
+      return []
+    }
+  })
 
   // Close popovers on outside click / Escape
   useEffect(() => {
@@ -206,6 +218,7 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
           .slice(0, 5)
           .map((a) => ({
             id: a.id,
+            seenKey: `${a.id}:${a.status}`,
             title: a.name,
             subtitle: a.status === 'Rejected' ? 'Revision requested' : 'Activity verified',
             status: a.status,
@@ -228,6 +241,7 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
           .slice(0, 5)
           .map((a) => ({
             id: a.id,
+            seenKey: `${a.id}:${a.status}`,
             title: a.name,
             subtitle: `${a.student_name} • Pending verification`,
             status: 'Pending',
@@ -239,6 +253,7 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
         .slice(0, 5)
         .map((a) => ({
           id: a.id,
+          seenKey: `${a.id}:${a.status}`,
           title: a.name,
           subtitle: `${a.student_name} • Awaiting review`,
           status: 'Pending',
@@ -248,6 +263,24 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
       return []
     }
   }, [role, currentUser])
+
+  const unseenCount = useMemo(
+    () => notifications.filter((item) => !seenNotifKeys.includes(item.seenKey)).length,
+    [notifications, seenNotifKeys]
+  )
+
+  function markNotificationsSeen(items = notifications) {
+    if (!items.length) return
+    setSeenNotifKeys((prev) => {
+      const merged = [...new Set([...prev, ...items.map((item) => item.seenKey)])].slice(-100)
+      try {
+        localStorage.setItem(seenStorageKey, JSON.stringify(merged))
+      } catch {
+        /* ignore */
+      }
+      return merged
+    })
+  }
 
   function handleQuickSearchSubmit(e) {
     e.preventDefault()
@@ -403,9 +436,9 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
 
   return (
     <div className="min-h-screen bg-[#F5F7FB] flex">
-      {/* Desktop Fixed/Sticky Sidebar */}
+      {/* Desktop Fixed Sidebar */}
       <aside
-        className={`hidden lg:flex lg:flex-col lg:shrink-0 lg:sticky lg:top-0 lg:h-screen transition-[width] duration-200 ease-out no-print ${
+        className={`hidden lg:flex lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:z-30 lg:h-screen transition-[width] duration-200 ease-out no-print ${
           collapsed ? 'lg:w-[74px]' : 'lg:w-[250px]'
         }`}
       >
@@ -427,7 +460,11 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
       )}
 
       {/* Main Column */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div
+        className={`flex min-w-0 flex-1 flex-col transition-[padding] duration-200 ease-out print:pl-0 ${
+          collapsed ? 'lg:pl-[74px]' : 'lg:pl-[250px]'
+        }`}
+      >
         {/* Top Navigation Bar (68px) */}
         <header className="sticky top-0 z-30 flex h-[68px] shrink-0 items-center justify-between gap-3 border-b border-[#E2E8F0] bg-white px-4 sm:px-6 lg:px-8 no-print">
           <div className="flex min-w-0 items-center gap-3">
@@ -480,14 +517,19 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
                 aria-label="Notifications"
                 aria-expanded={notifOpen}
                 onClick={() => {
-                  setNotifOpen((p) => !p)
+                  const next = !notifOpen
+                  setNotifOpen(next)
+                  if (next) markNotificationsSeen(notifications)
                   setProfileOpen(false)
                 }}
                 className="relative flex h-10 w-10 items-center justify-center rounded-[8px] border border-[#E2E8F0] bg-white text-[#64748B] transition hover:bg-[#F8FAFC] hover:text-[#142B4A] cursor-pointer"
               >
                 <Bell size={18} />
-                {notifications.length > 0 && (
-                  <span className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#2563EB] ring-2 ring-white" />
+                {unseenCount > 0 && (
+                  <span
+                    aria-label={`${unseenCount} unread notification${unseenCount === 1 ? '' : 's'}`}
+                    className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#2563EB] ring-2 ring-white"
+                  />
                 )}
               </button>
 
@@ -497,7 +539,13 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
                     <p className="font-heading text-[14px] font-semibold text-[#142B4A]">
                       Notifications
                     </p>
-                    <span className="rounded-full bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#2563EB]">
+                    <span
+                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                        unseenCount > 0
+                          ? 'bg-[#EFF6FF] text-[#2563EB]'
+                          : 'bg-[#F1F5F9] text-[#64748B]'
+                      }`}
+                    >
                       {notifications.length}
                     </span>
                   </div>
@@ -511,7 +559,10 @@ export default function AppShell({ children, title = 'Dashboard', role: roleProp
                         <Link
                           key={item.id}
                           to={item.to}
-                          onClick={() => setNotifOpen(false)}
+                          onClick={() => {
+                            markNotificationsSeen([item])
+                            setNotifOpen(false)
+                          }}
                           className="block px-4 py-3 transition hover:bg-[#F8FAFC]"
                         >
                           <p className="truncate text-[13px] font-semibold text-[#142B4A]">
